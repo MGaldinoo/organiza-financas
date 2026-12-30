@@ -253,6 +253,7 @@ option {
 
 /* Bolinha com a inicial: abre "Minha conta" */
 .usuario {
+  flex: none;
   width: 42px;
   min-height: 42px;
   padding: 0;
@@ -261,6 +262,58 @@ option {
   background: var(--branco);
   color: var(--tinta);
   font-weight: 600;
+}
+
+/* Discreto de propósito: só o desenho, sem moldura */
+.atualizar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  opacity: 0.7;
+}
+
+.atualizar svg {
+  width: 19px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.atualizar:disabled svg {
+  animation: girar 0.8s linear infinite;
+}
+
+/* Para tudo caber no topo do celular. Nos bem estreitos, fica só o símbolo da logo. */
+@media (max-width: 479px) {
+  .topo__direita {
+    gap: 2px;
+  }
+
+  .topo .atualizar {
+    width: 32px;
+  }
+
+  .topo .seletor-mes button {
+    width: 28px;
+  }
+}
+
+@media (max-width: 349px) {
+  .topo__nome {
+    font-size: 0;
+  }
+}
+
+@keyframes girar {
+  to {
+    rotate: 1turn;
+  }
 }
 
 .seletor-mes {

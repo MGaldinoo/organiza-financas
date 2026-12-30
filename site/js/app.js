@@ -142,6 +142,20 @@ function mostrarPorta() {
   mostrarSomente('porta');
 }
 
+// Recarregar traz os dados novos e também a versão nova do site.
+// Antes confere a conexão, para não trocar o painel por uma tela de erro.
+async function atualizar(botao) {
+  botao.disabled = true;
+  try {
+    await pedir('dados');
+    location.reload();
+  } catch (erro) {
+    botao.disabled = false;
+    if (erro.codigo === 401) mostrarPorta();
+    else mostrarAviso(erro.message);
+  }
+}
+
 // Sem conta aberta, mostra a porta. Qualquer outro problema é de conexão.
 function tratarAbertura(erro) {
   if (erro.codigo === 401) {
@@ -643,6 +657,8 @@ const ACOES = {
   },
 
   sair,
+
+  atualizar,
 
   'tentar-de-novo': () => location.reload(),
 
