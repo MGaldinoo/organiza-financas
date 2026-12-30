@@ -2,8 +2,8 @@
 <!-- Aplicativo Android: uma janela para o site, que também recebe comprovantes compartilhados. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="br.com.organizafinancas"
-    android:versionCode="3"
-    android:versionName="1.2">
+    android:versionCode="4"
+    android:versionName="1.3">
 
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="34" />
     <uses-permission android:name="android.permission.INTERNET" />
