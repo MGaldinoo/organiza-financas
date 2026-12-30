@@ -217,9 +217,32 @@ option {
 }
 
 .topo__nome {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   font-size: clamp(14px, 4.4vw, 20px);
   font-weight: 600;
   white-space: nowrap;
+}
+
+/* No celular o nome quebra em duas linhas, como na logo */
+@media (max-width: 479px) {
+  .topo__nome {
+    width: min-content;
+    gap: 8px;
+    line-height: 1.1;
+    white-space: normal;
+  }
+}
+
+/* O símbolo da logo, recortado da própria imagem */
+.topo__nome::before {
+  content: "";
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #000 url("/logo.webp") -24.6px -11.2px / 82px;
 }
 
 .topo__direita {
@@ -1162,79 +1185,21 @@ li:first-child > .categoria .barra span {
 
 .vitrine {
   position: relative;
-  width: 290px;
-  height: 150px;
+  width: 316px;
+  height: 190px;
 }
 
-.vitrine__cartao {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  width: 226px;
+.vitrine__logo {
+  display: block;
+  width: 190px;
+  height: 190px;
   margin-inline: auto;
-  padding: 18px 20px;
+  border-radius: 21%;
+  box-shadow: 0 18px 50px #00000080;
   animation: surgir 0.6s ease-out backwards;
 }
 
-.vitrine__anel {
-  flex: none;
-  width: 78px;
-  rotate: -90deg;
-}
-
-.vitrine__anel circle {
-  fill: none;
-  stroke: var(--trilho);
-  stroke-width: 10;
-}
-
-.vitrine__anel circle + circle {
-  stroke: var(--verde);
-  stroke-dasharray: 68 100;
-  stroke-linecap: round;
-  animation: encher 1.4s 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
-}
-
-@keyframes encher {
-  from {
-    stroke-dasharray: 0 100;
-  }
-}
-
-.vitrine__barras {
-  display: grid;
-  flex: 1;
-  gap: 12px;
-}
-
-.vitrine__barras span {
-  width: 100%;
-  height: 9px;
-  border-radius: 5px;
-  background: var(--verde);
-  transform-origin: left;
-  animation: crescer 0.9s 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
-}
-
-.vitrine__barras span:nth-child(2) {
-  width: 72%;
-  background: var(--branco);
-  animation-delay: 0.65s;
-}
-
-.vitrine__barras span:nth-child(3) {
-  width: 40%;
-  background: var(--branco);
-  animation-delay: 0.8s;
-}
-
-@keyframes crescer {
-  from {
-    transform: scaleX(0);
-  }
-}
-
-/* As duas notinhas que flutuam na frente do cartão */
+/* As duas notinhas flutuam nas beiradas, sem cobrir a logo */
 .vitrine__nota {
   position: absolute;
   padding: 7px 14px;
@@ -1250,13 +1215,13 @@ li:first-child > .categoria .barra span {
 }
 
 .vitrine__nota--entrou {
+  top: -13px;
   right: 0;
-  bottom: 0;
   background: var(--verde);
 }
 
 .vitrine__nota--saiu {
-  bottom: 8px;
+  bottom: -20px;
   left: 0;
   animation-delay: 1.25s, 2.4s;
 }
@@ -1269,6 +1234,13 @@ li:first-child > .categoria .barra span {
 
 .porta__conteudo {
   width: min(400px, 100%);
+}
+
+/* A logo já traz o nome. O texto fica para leitores de tela e para quando ela não cabe. */
+.porta__nome {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .porta__conteudo > * {
@@ -1438,6 +1410,11 @@ li:first-child > .categoria .barra span {
 @media (max-width: 899px) and (max-height: 640px) {
   .vitrine {
     display: none;
+  }
+
+  .porta__nome {
+    position: static;
+    opacity: 1;
   }
 }
 

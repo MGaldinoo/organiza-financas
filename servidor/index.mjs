@@ -20,8 +20,8 @@ const ARQUIVOS = {
   '/js/app.js': ['js/app.js', 'text/javascript; charset=utf-8'],
   '/sw.js': ['sw.js', 'text/javascript; charset=utf-8'],
   '/manifest.json': ['manifest.json', 'application/manifest+json; charset=utf-8'],
-  '/icone-192.png': ['icone-192.png', 'image/png'],
-  '/icone-512.png': ['icone-512.png', 'image/png'],
+  '/icone-180.png': ['icone-180.png', 'image/png'],
+  '/logo.webp': ['logo.webp', 'image/webp'],
 };
 
 const PROTECAO = {

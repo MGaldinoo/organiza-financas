@@ -9,8 +9,8 @@
 
   <!-- Deixa instalar na tela inicial do Android e do iPhone -->
   <link rel="manifest" href="/manifest.json">
-  <link rel="icon" href="/icone-192.png">
-  <link rel="apple-touch-icon" href="/icone-192.png">
+  <link rel="icon" href="/icone-180.png">
+  <link rel="apple-touch-icon" href="/icone-180.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Finanças">
@@ -39,21 +39,15 @@
     <!-- Luzes que passeiam devagar no fundo -->
     <div class="luzes" aria-hidden="true"><span></span><span></span></div>
 
-    <!-- Miniatura animada do painel -->
+    <!-- A logo, com duas notinhas flutuando em volta -->
     <div class="vitrine" aria-hidden="true">
-      <div class="vitrine__cartao vidro">
-        <svg class="vitrine__anel" viewBox="0 0 104 104">
-          <circle cx="52" cy="52" r="46"/>
-          <circle cx="52" cy="52" r="46" pathLength="100"/>
-        </svg>
-        <div class="vitrine__barras"><span></span><span></span><span></span></div>
-      </div>
+      <img class="vitrine__logo" src="/logo.webp" alt="" width="512" height="512">
       <p class="vitrine__nota vitrine__nota--entrou">Salário <strong>+ R$ 3.200</strong></p>
       <p class="vitrine__nota vitrine__nota--saiu">Gasolina <strong>− R$ 60</strong></p>
     </div>
 
     <section class="porta__conteudo">
-      <h1>Organiza Finanças</h1>
+      <h1 class="porta__nome">Organiza Finanças</h1>
       <p class="suave">Saiba para onde vai o seu dinheiro.</p>
 
       <form id="form-acesso" class="porta__form vidro" novalidate>
