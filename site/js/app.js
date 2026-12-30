@@ -47,10 +47,16 @@ const AJUSTES_EM_BRANCO = {
   custoDeVida: 0, mesesDeProtecao: 6, faturamento: 0, imposto: 0, custosFixos: 0, salarioClt: 0,
 };
 
-async function buscarDados() {
-  const dados = await pedir('dados');
+let ultimaBusca = 0;
+
+function receberDados(dados) {
   dados.ajustes = { ...AJUSTES_EM_BRANCO, ...dados.ajustes };
   estado.dados = dados;
+  ultimaBusca = Date.now();
+}
+
+async function buscarDados() {
+  receberDados(await pedir('dados'));
 }
 
 
@@ -174,6 +180,17 @@ function tratarAbertura(erro) {
 let desfazerUltima = null;
 let relogioDoAviso;
 
+// Uma mudança por vez, na ordem dos toques, mesmo com a internet lenta
+let fila = Promise.resolve();
+let naFila = 0;
+
+function enviar(operacao) {
+  naFila++;
+  const envio = fila.then(() => pedir('operacao', operacao)).finally(() => { naFila--; });
+  fila = envio.catch(() => {});
+  return envio;
+}
+
 const LISTA_DA_OPERACAO = { lancamento: 'lancamentos', conta: 'contas' };
 
 function aplicarNaTela({ acao, item, id }) {
@@ -204,7 +221,7 @@ async function alterar(mensagem, operacao, { podeDesfazer = true } = {}) {
   mostrarAviso(mensagem);
 
   try {
-    await pedir('operacao', operacao);
+    await enviar(operacao);
     if (!podeDesfazer) return;
     desfazerUltima = contraria;
     mostrarAviso(mensagem, true);
@@ -298,6 +315,7 @@ function abrirConta(conta) {
 
 function salvarLancamento(evento) {
   evento.preventDefault();
+  if (!elemento('janela-lancamento').open) return; // toque repetido
 
   const tipo = tipoEscolhido();
   const valor = lerDinheiro(elemento('lancamento-valor').value);
@@ -328,6 +346,7 @@ function salvarLancamento(evento) {
 
 function salvarConta(evento) {
   evento.preventDefault();
+  if (!elemento('janela-conta').open) return; // toque repetido
 
   const nome = elemento('conta-nome').value.trim();
   const valor = lerDinheiro(elemento('conta-valor').value);
@@ -439,6 +458,7 @@ function conferirCompra(compra, data) {
 
 function salvarCompra(evento) {
   evento.preventDefault();
+  if (!elemento('janela-compra').open) return; // toque repetido
 
   const { parcelas, jaPagas, total, valor } = lerFormularioDaCompra();
   const data = elemento('compra-data').value;
@@ -565,7 +585,7 @@ async function gravarAjustes() {
   preencherAjustes();
   desenharTudo();
   try {
-    await pedir('operacao', { acao: 'salvar-ajustes', item: estado.dados.ajustes });
+    await enviar({ acao: 'salvar-ajustes', item: { ...estado.dados.ajustes } });
   } catch (erro) {
     avisarErro(erro);
   }
@@ -665,9 +685,19 @@ const ACOES = {
   desfazer,
 };
 
+// Um toque duplo sem querer não pode pagar duas parcelas
+let ultimoPagamento = -Infinity;
+
+function foiToqueDuplo(acao, momento) {
+  if (acao !== 'pagar-conta' && acao !== 'pagar-parcela') return false;
+  const repetido = momento - ultimoPagamento < 700;
+  if (!repetido) ultimoPagamento = momento;
+  return repetido;
+}
+
 document.addEventListener('click', (evento) => {
   const botao = evento.target.closest('[data-acao]');
-  if (botao) ACOES[botao.dataset.acao](botao);
+  if (botao && !foiToqueDuplo(botao.dataset.acao, evento.timeStamp)) ACOES[botao.dataset.acao](botao);
 });
 
 elemento('form-acesso').addEventListener('submit', enviarAcesso);
@@ -759,9 +789,25 @@ async function abrirPainel() {
   conferirCompartilhado();
 }
 
-// Ao voltar para o app em outro dia, as datas e os vencimentos precisam estar certos
-document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && estado.dados && !document.querySelector('dialog[open]')) desenharTudo();
+// Ao voltar para o app: acerta as datas e busca o que mudou em outro aparelho.
+// Não mexe em nada enquanto a pessoa está preenchendo algo ou há mudança sendo enviada.
+const estaOcupado = () => !estado.dados || naFila > 0
+  || document.querySelector('dialog[open]') || document.activeElement?.matches('[data-ajuste]');
+
+document.addEventListener('visibilitychange', async () => {
+  if (document.hidden || estaOcupado()) return;
+  desenharTudo();
+  if (Date.now() - ultimaBusca < 30_000) return;
+
+  try {
+    const dados = await pedir('dados');
+    if (estaOcupado()) return;
+    receberDados(dados);
+    preencherAjustes();
+    desenharTudo();
+  } catch (erro) {
+    if (erro.codigo === 401) mostrarPorta();
+  }
 });
 
 preencherListas();
