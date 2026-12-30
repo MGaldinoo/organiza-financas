@@ -5,7 +5,7 @@
 // ============================================================
 
 import { readFile } from 'node:fs/promises';
-import { chaveConfere, cookieDoAparelho, exigirChave, Recusa } from './acesso.mjs';
+import { exigirAparelho, receberAparelho, Recusa } from './acesso.mjs';
 import { executar, lerTudo } from './financas.mjs';
 
 const TAMANHO_MAXIMO = 20_000; // letras por pedido
@@ -40,19 +40,18 @@ const PROTECAO = {
   'X-Robots-Tag': 'noindex', // fora do Google
 };
 
-function responder(conteudo, codigo = 200) {
+function responder(conteudo, codigo = 200, cookie = '') {
   const cabecalhos = { ...PROTECAO, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };
+  if (cookie) cabecalhos['Set-Cookie'] = cookie;
   return new Response(JSON.stringify(conteudo), { status: codigo, headers: cabecalhos });
 }
 
-async function entregarArquivo(caminho, cookie) {
+async function entregarArquivo(caminho) {
   if (!Object.hasOwn(ARQUIVOS, caminho)) return new Response('Não encontrado', { status: 404, headers: PROTECAO });
 
   const [arquivo, tipo] = ARQUIVOS[caminho];
   const conteudo = await readFile(new URL(`./site/${arquivo}`, import.meta.url));
-  const cabecalhos = { ...PROTECAO, 'Content-Type': tipo, 'Cache-Control': 'no-cache' };
-  if (cookie) cabecalhos['Set-Cookie'] = cookie;
-  return new Response(conteudo, { headers: cabecalhos });
+  return new Response(conteudo, { headers: { ...PROTECAO, 'Content-Type': tipo, 'Cache-Control': 'no-cache' } });
 }
 
 // Lê o corpo e recusa pedidos disparados por outros sites
@@ -74,13 +73,13 @@ async function lerCorpo(pedido) {
 
 const ROTAS = {
   'GET /api/dados': async (pedido) => {
-    exigirChave(pedido);
-    return responder(await lerTudo());
+    const { aparelho, cookie } = receberAparelho(pedido);
+    return responder(await lerTudo(aparelho), 200, cookie);
   },
 
   'POST /api/operacao': async (pedido) => {
-    exigirChave(pedido);
-    await executar(await lerCorpo(pedido));
+    const aparelho = exigirAparelho(pedido);
+    await executar(await lerCorpo(pedido), aparelho);
     return responder({ ok: true });
   },
 
@@ -95,9 +94,8 @@ async function atender(pedido) {
     if (rota) return await rota(pedido);
     if (pathname.startsWith('/api/')) return responder({ erro: 'Não encontrado.' }, 404);
 
-    // O endereço particular abre o painel e o aparelho passa a ser reconhecido
-    const [, chave, arquivo] = pathname.match(/^\/casa\/([^/]+)\/(manifest\.json)?$/) || [];
-    if (chave && chaveConfere(chave)) return await entregarArquivo(`/${arquivo || ''}`, cookieDoAparelho());
+    // Endereço da primeira versão do aplicativo: leva para o de agora
+    if (pathname.startsWith('/casa/')) return new Response(null, { status: 302, headers: { ...PROTECAO, Location: '/' } });
 
     return await entregarArquivo(pathname);
   } catch (erro) {

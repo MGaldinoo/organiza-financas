@@ -19,14 +19,12 @@ public class Principal extends Activity {
     private static final int TAMANHO_MAXIMO = 4000;
 
     private WebView pagina;
-    private String endereco; // o site
-    private String painel;   // o site com a chave da casa, que abre direto
+    private String endereco;
 
     @Override
     protected void onCreate(Bundle guardado) {
         super.onCreate(guardado);
         endereco = getString(R.string.endereco);
-        painel = endereco + "casa/" + getString(R.string.chave_da_casa) + "/";
 
         pagina = new WebView(this);
         pagina.setBackgroundColor(Color.parseColor("#121212"));
@@ -39,7 +37,7 @@ public class Principal extends Activity {
         ajustes.setAllowContentAccess(false);
 
         setContentView(pagina);
-        pagina.loadUrl(painel + textoCompartilhado(getIntent()));
+        pagina.loadUrl(endereco + textoCompartilhado(getIntent()));
     }
 
     /** O aplicativo já estava aberto e recebeu um comprovante. */
@@ -47,7 +45,7 @@ public class Principal extends Activity {
     protected void onNewIntent(Intent pedido) {
         super.onNewIntent(pedido);
         String texto = textoCompartilhado(pedido);
-        if (!texto.isEmpty()) pagina.loadUrl(painel + texto);
+        if (!texto.isEmpty()) pagina.loadUrl(endereco + texto);
     }
 
     private String textoCompartilhado(Intent pedido) {
@@ -65,7 +63,7 @@ public class Principal extends Activity {
         else super.onBackPressed();
     }
 
-    /** Garante que o login fique gravado ao sair do aplicativo. */
+    /** Garante que o código deste aparelho fique gravado ao sair do aplicativo. */
     @Override
     protected void onPause() {
         super.onPause();
@@ -93,8 +91,8 @@ public class Principal extends Activity {
             String aviso = "<meta name='viewport' content='width=device-width'>"
                     + "<body style='background:#121212;color:#fff;font:18px sans-serif;padding:80px 28px'>"
                     + "<h2>Sem conexão</h2><p>Confira a internet e toque abaixo.</p>"
-                    + "<p><a style='color:#1ed760' href='" + painel + "'>Tentar de novo</a></p>";
-            origem.loadDataWithBaseURL(endereco, aviso, "text/html", "UTF-8", painel);
+                    + "<p><a style='color:#1ed760' href='" + endereco + "'>Tentar de novo</a></p>";
+            origem.loadDataWithBaseURL(endereco, aviso, "text/html", "UTF-8", endereco);
         }
     }
 }

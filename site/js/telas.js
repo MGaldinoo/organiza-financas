@@ -31,8 +31,6 @@ export const pagamentoDaConta = (conta, mes) =>
 // Conta que vence dia 31 cai no último dia dos meses mais curtos
 export const vencimento = (conta, mes) => `${mes}-${doisDigitos(Math.min(conta.dia, diasNoMes(mes)))}`;
 
-const nomeDaPessoa = (id) => estado.dados.pessoas.find((pessoa) => pessoa.id === id)?.nome || '';
-
 function salarioPossivelComoPj() {
   // Entram 11 meses de faturamento, porque um é de descanso.
   // Saem 12 salários, mais o 13º, mais um terço de férias.
@@ -94,10 +92,7 @@ const estaVencida = (conta) => vencimento(conta, estado.mes) < hoje();
 // --- Topo e menu ---
 
 function desenharTopo() {
-  const { nome } = estado.dados.usuario;
   elemento('mes-atual').textContent = `${mesCurto(estado.mes)} ${estado.mes.slice(0, 4)}`;
-  elemento('botao-usuario').textContent = nome[0].toUpperCase();
-  elemento('botao-usuario').setAttribute('aria-label', `Usando como ${nome}. Trocar`);
 
   for (const tela of TELAS) {
     const aberta = tela === estado.tela;
@@ -238,7 +233,7 @@ function desenharUltimos() {
     .slice(0, 6)
     .map((item) => {
       const data = `${diaDaData(item.data)} ${mesCurto(item.data.slice(0, 7))}`;
-      return montarLancamento(item, [item.pagamento, nomeDaPessoa(item.quem), data].join(', '));
+      return montarLancamento(item, `${item.pagamento}, ${data}`);
     })
     .join('') || mensagemVazia('Nada anotado neste mês ainda.');
 }
@@ -314,13 +309,11 @@ export function desenharLancamentos() {
   const busca = elemento('filtro-busca').value.trim().toLowerCase();
   const categoria = elemento('filtro-categoria').value;
   const pagamento = elemento('filtro-pagamento').value;
-  const quem = Number(elemento('filtro-quem').value);
 
   const encontrados = maisRecentesPrimeiro(lancamentosDoMes(estado.mes)).filter((item) =>
     (!busca || item.nome.toLowerCase().includes(busca)) &&
     (!categoria || item.categoria === categoria) &&
-    (!pagamento || item.pagamento === pagamento) &&
-    (!quem || item.quem === quem));
+    (!pagamento || item.pagamento === pagamento));
 
   // Junta os lançamentos do mesmo dia embaixo de um título só
   const dias = [...new Set(encontrados.map((item) => item.data))];
@@ -329,7 +322,7 @@ export function desenharLancamentos() {
     .map((data) => {
       const linhas = encontrados
         .filter((item) => item.data === data)
-        .map((item) => montarLancamento(item, [nomeDaOrigem(item), item.pagamento, nomeDaPessoa(item.quem)].join(', ')))
+        .map((item) => montarLancamento(item, `${nomeDaOrigem(item)}, ${item.pagamento}`))
         .join('');
       return `
         <h3 class="dia"><time datetime="${data}">${dataPorExtenso(data)}</time></h3>
@@ -399,7 +392,6 @@ export function desenharReserva() {
     .map((item) => montarLancamento(item, [
       item.tipo === 'guardar' ? 'Guardado' : 'Retirado',
       item.data.split('-').reverse().join('/'),
-      nomeDaPessoa(item.quem),
     ].join(', ')))
     .join('') || mensagemVazia('Guarde o primeiro valor para começar.');
 

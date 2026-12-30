@@ -1,6 +1,6 @@
 # Organiza Finanças
 
-Controle de gastos, contas, reserva de emergência e transição de CLT para PJ, feito para um casal.
+Controle de gastos, contas, reserva de emergência e transição de CLT para PJ, sem cadastro.
 
 **No ar:** https://br-summer-term-bl6484ax-financas.compute.c-17.us-east-1.aws.neon.tech
 
@@ -11,7 +11,7 @@ Controle de gastos, contas, reserva de emergência e transição de CLT para PJ,
 - Controla as contas fixas, com calendário de vencimentos.
 - Acompanha a reserva de emergência e a meta.
 - Calcula quanto dá para se pagar por mês como PJ, com férias e 13º.
-- Mostra os mesmos dados em todos os aparelhos da casa e diz quem fez cada gasto.
+- Abre direto, sem login. Cada aparelho tem os próprios lançamentos e ninguém vê os de outra pessoa.
 - No Android, recebe o texto de comprovantes pelo botão Compartilhar.
 
 ## Pastas
@@ -30,17 +30,16 @@ npm install --no-save @electric-sql/pglite
 node testes/local.mjs
 ```
 
-Abra http://localhost:8080/casa/teste/
+Abra http://localhost:8080
 
 ## Publicar
 
 Cada envio para a `main` publica sozinho no Neon. Só precisa do segredo `NEON_API_KEY` em
 *Settings > Secrets and variables > Actions*.
 
-## Segurança
+## Como os dados ficam separados
 
-- Não há login. O painel abre por um endereço particular, `/casa/CHAVE/`, que já vem no aplicativo.
-- Sem a chave, o servidor não mostra nem grava nada.
-- A chave fica só no Neon (variável `CHAVE`) e dentro do APK, nunca neste repositório.
-- Se o endereço vazar, basta trocar a variável `CHAVE` e gerar o APK de novo.
-- A chave que assina o APK também não fica aqui. Sem ela não dá para atualizar o aplicativo.
+- Na primeira visita, o aparelho recebe um código secreto de 64 letras, em um cookie que a página não lê.
+- Cada lançamento é gravado com esse código embaralhado, e toda consulta filtra por ele.
+- Se a pessoa limpar os dados do navegador ou desinstalar o aplicativo, o código se perde e o painel recomeça do zero.
+- A chave que assina o APK não fica neste repositório. Sem ela não dá para atualizar o aplicativo.

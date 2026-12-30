@@ -2,12 +2,12 @@
 // ORGANIZA FINANÇAS
 //
 // 1. Conversa com o servidor     4. Janelas de cadastro
-// 2. Quem está usando            5. Cliques e formulários
+// 2. O que aparece na tela       5. Cliques e formulários
 // 3. Mudanças e desfazer         6. Início de tudo
 // ============================================================
 
 import {
-  CATEGORIAS, CATEGORIAS_DE_ENTRADA, criarId, elemento, emReais, hoje, lerDinheiro, limparTexto,
+  CATEGORIAS, CATEGORIAS_DE_ENTRADA, criarId, elemento, emReais, hoje, lerDinheiro,
   mesDeHoje, montarOpcoes, PAGAMENTOS, semCifrao, somarMeses, TELAS,
 } from './apoio.js';
 import { lerFrase } from './frase.js';
@@ -48,45 +48,18 @@ async function buscarDados() {
   const dados = await pedir('dados');
   dados.ajustes = { ...AJUSTES_EM_BRANCO, ...dados.ajustes };
   estado.dados = dados;
-  reconhecerPessoa();
 }
 
 
-/* 2. QUEM ESTÁ USANDO
-   Não há login. Cada aparelho só lembra o nome de quem usa. */
-
-const LEMBRANCA = 'organiza-quem';
-
-function reconhecerPessoa() {
-  let guardada = null;
-  try {
-    guardada = Number(localStorage.getItem(LEMBRANCA));
-  } catch {
-    // Sem armazenamento, vale a primeira pessoa da casa
-  }
-  const { pessoas } = estado.dados;
-  estado.dados.usuario = pessoas.find(({ id }) => id === guardada) || pessoas[0];
-}
-
-function escolherPessoa(id) {
-  try {
-    localStorage.setItem(LEMBRANCA, id);
-  } catch {
-    // Vale até fechar a página
-  }
-  estado.dados.usuario = estado.dados.pessoas.find((pessoa) => pessoa.id === id);
-  elemento('janela-pessoas').close();
-  desenharTudo();
-}
+/* 2. O QUE APARECE NA TELA
+   Não há login nem perfil. O servidor reconhece o aparelho e devolve só os dados dele. */
 
 function mostrarSomente(id) {
   for (const parte of ['carregando', 'porta', 'painel']) elemento(parte).hidden = parte !== id;
 }
 
 function mostrarPorta(erro) {
-  elemento('porta-texto').textContent = erro.codigo === 401
-    ? 'Este painel é particular. Abra pelo aplicativo ou pelo seu endereço completo.'
-    : erro.message;
+  elemento('porta-texto').textContent = erro.message;
   mostrarSomente('porta');
 }
 
@@ -191,7 +164,6 @@ function abrirLancamento(item = {}) {
   elemento('lancamento-nome').value = item.nome || '';
   elemento('lancamento-pagamento').value = item.pagamento || PAGAMENTOS[0];
   elemento('lancamento-data').value = item.data || hoje();
-  elemento('lancamento-quem').value = item.quem || estado.dados.usuario.id;
   elemento('lancamento-excluir').hidden = !editando;
   elemento('lancamento-erro').textContent = '';
 
@@ -237,7 +209,6 @@ function salvarLancamento(evento) {
     categoria,
     nome,
     pagamento: elemento('lancamento-pagamento').value,
-    quem: Number(elemento('lancamento-quem').value),
   };
 
   elemento('janela-lancamento').close();
@@ -271,7 +242,6 @@ function salvarFrase(evento) {
     return;
   }
 
-  item.quem = estado.dados.usuario.id;
   elemento('frase').value = '';
   estado.mes = mesDeHoje();
   alterar(`${item.nome}, ${emReais(item.valor)} em ${item.categoria}`, { acao: 'salvar-lancamento', item });
@@ -296,7 +266,6 @@ function alternarPagamento(id) {
       valor: conta.valor,
       categoria: conta.categoria,
       pagamento: 'Pix',
-      quem: estado.dados.usuario.id,
       data: estado.mes === mesDeHoje() ? hoje() : vencimento(conta, estado.mes),
       contaId: conta.id,
     },
@@ -379,24 +348,11 @@ const ACOES = {
   'filtrar-categoria': (botao) => {
     elemento('filtro-busca').value = '';
     elemento('filtro-pagamento').value = '';
-    elemento('filtro-quem').value = '';
     elemento('filtro-categoria').value = botao.dataset.categoria;
     location.hash = 'gastos';
   },
 
   'ir-para-reserva': () => { location.hash = 'reserva'; },
-
-  'abrir-pessoas': () => {
-    elemento('lista-pessoas').innerHTML = estado.dados.pessoas
-      .map(({ id, nome }) => {
-        const classe = id === estado.dados.usuario.id ? 'botao-verde' : '';
-        return `<button class="${classe}" type="button" data-acao="escolher-pessoa" data-id="${id}">${limparTexto(nome)}</button>`;
-      })
-      .join('');
-    elemento('janela-pessoas').showModal();
-  },
-
-  'escolher-pessoa': (botao) => escolherPessoa(Number(botao.dataset.id)),
 
   'tentar-de-novo': () => location.reload(),
 
@@ -416,7 +372,7 @@ for (const opcao of document.querySelectorAll('input[name="tipo"]')) {
   opcao.addEventListener('change', () => ajustarCategorias());
 }
 
-for (const filtro of ['busca', 'categoria', 'pagamento', 'quem']) {
+for (const filtro of ['busca', 'categoria', 'pagamento']) {
   elemento(`filtro-${filtro}`).addEventListener('input', desenharLancamentos);
 }
 
@@ -429,15 +385,9 @@ for (const campo of camposDeAjuste) {
 /* 6. INÍCIO DE TUDO */
 
 function preencherListas() {
-  const pessoas = estado.dados.pessoas
-    .map(({ id, nome }) => `<option value="${id}">${limparTexto(nome)}</option>`)
-    .join('');
-
   elemento('filtro-categoria').innerHTML = montarOpcoes([...CATEGORIAS, ...CATEGORIAS_DE_ENTRADA, 'Reserva'], 'Todas');
   elemento('filtro-pagamento').innerHTML = montarOpcoes(PAGAMENTOS, 'Todos');
-  elemento('filtro-quem').innerHTML = `<option value="">Todos</option>${pessoas}`;
   elemento('lancamento-pagamento').innerHTML = montarOpcoes(PAGAMENTOS);
-  elemento('lancamento-quem').innerHTML = pessoas;
   elemento('conta-categoria').innerHTML = montarOpcoes(CATEGORIAS);
 }
 
@@ -480,27 +430,18 @@ function conferirCompartilhado() {
 
 async function abrirPainel() {
   await buscarDados();
-  preencherListas();
   preencherAjustes();
   mostrarSomente('painel');
   abrirTelaDoEndereco();
   conferirCompartilhado();
 }
 
-// Ao voltar para o app, traz o que a outra pessoa anotou enquanto isso
-document.addEventListener('visibilitychange', async () => {
-  const mexendo = document.querySelector('dialog[open]') || document.activeElement?.dataset?.ajuste;
-  if (document.hidden || !estado.dados || mexendo) return;
-  try {
-    await buscarDados();
-    preencherListas();
-    preencherAjustes();
-    desenharTudo();
-  } catch {
-    // Sem internet agora: continua mostrando o que já tinha
-  }
+// Ao voltar para o app em outro dia, as datas e os vencimentos precisam estar certos
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && estado.dados && !document.querySelector('dialog[open]')) desenharTudo();
 });
 
+preencherListas();
 addEventListener('hashchange', abrirTelaDoEndereco);
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');

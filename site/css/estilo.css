@@ -222,12 +222,6 @@ option {
   white-space: nowrap;
 }
 
-.topo__direita {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
 .seletor-mes {
   display: flex;
   align-items: center;
@@ -244,18 +238,6 @@ option {
   min-width: 66px;
   text-align: center;
   white-space: nowrap;
-}
-
-/* Bolinha com a inicial de quem está usando */
-.usuario {
-  width: 44px;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: var(--branco);
-  color: var(--tinta);
-  font-weight: 600;
 }
 
 .capsula {
@@ -992,7 +974,7 @@ li:first-child > .categoria .barra span {
 
 @media (min-width: 760px) {
   .filtros {
-    grid-template-columns: 2fr 1fr 1fr 1fr;
+    grid-template-columns: 2fr 1fr 1fr;
   }
 
   .filtros__busca {
@@ -1153,6 +1135,12 @@ dialog h2 {
   font-weight: 300;
 }
 
+/* A data ocupa a linha inteira. O pagamento também, quando não há categoria. */
+#form-lancamento .campos label:last-child,
+#grupo-categoria[hidden] + label {
+  grid-column: 1 / -1;
+}
+
 /* Gasto, Entrada, Guardar e Retirar */
 .tipos {
   display: grid;
@@ -1202,13 +1190,8 @@ dialog h2 {
   gap: 8px;
 }
 
-.janela__botoes .botao-verde,
-#lista-pessoas button {
+.janela__botoes .botao-verde {
   flex: 1;
-}
-
-#janela-pessoas .janela__botoes {
-  margin-top: 20px;
 }
 
 /* Aviso rápido com a opção de desfazer */

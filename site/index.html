@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#121212">
 
   <!-- Deixa instalar na tela inicial do Android e do iPhone -->
-  <link rel="manifest" href="manifest.json">
+  <link rel="manifest" href="/manifest.json">
   <link rel="icon" href="/icone-192.png">
   <link rel="apple-touch-icon" href="/icone-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -25,7 +25,7 @@
   <p id="carregando" class="carregando">Abrindo suas finanças…</p>
 
 
-  <!-- Só aparece para quem abre o endereço sem a chave da casa, ou sem internet -->
+  <!-- Só aparece quando não dá para carregar, como na falta de internet -->
   <main id="porta" class="porta" hidden>
     <h1>Organiza Finanças</h1>
     <p id="porta-texto" class="suave"></p>
@@ -52,13 +52,10 @@
         </ul>
       </nav>
 
-      <div class="topo__direita">
-        <div class="seletor-mes" role="group" aria-label="Mês exibido">
-          <button type="button" data-acao="mudar-mes" data-passo="-1" aria-label="Mês anterior">‹</button>
-          <output id="mes-atual"></output>
-          <button type="button" data-acao="mudar-mes" data-passo="1" aria-label="Próximo mês">›</button>
-        </div>
-        <button id="botao-usuario" class="usuario" type="button" data-acao="abrir-pessoas"></button>
+      <div class="seletor-mes" role="group" aria-label="Mês exibido">
+        <button type="button" data-acao="mudar-mes" data-passo="-1" aria-label="Mês anterior">‹</button>
+        <output id="mes-atual"></output>
+        <button type="button" data-acao="mudar-mes" data-passo="1" aria-label="Próximo mês">›</button>
       </div>
     </header>
 
@@ -161,10 +158,6 @@
             Pagamento
             <select id="filtro-pagamento"></select>
           </label>
-          <label>
-            Quem
-            <select id="filtro-quem"></select>
-          </label>
         </search>
 
         <div id="lista-lancamentos" class="vidro"></div>
@@ -260,7 +253,7 @@
 
 
     <footer class="rodape">
-      <p>Organiza Finanças. Seus dados ficam guardados e aparecem em todos os seus aparelhos.</p>
+      <p>Organiza Finanças. Seus lançamentos são só seus: ninguém mais consegue ver.</p>
     </footer>
   </div>
 
@@ -298,10 +291,6 @@
         <label>
           Data
           <input id="lancamento-data" type="date">
-        </label>
-        <label>
-          Quem
-          <select id="lancamento-quem"></select>
         </label>
       </div>
 
@@ -349,14 +338,6 @@
         <button class="botao-verde" type="submit">Salvar</button>
       </div>
     </form>
-  </dialog>
-
-
-  <!-- ================= JANELA: QUEM ESTÁ USANDO ================= -->
-  <dialog id="janela-pessoas" aria-labelledby="pessoas-titulo">
-    <h2 id="pessoas-titulo">Quem usa este aparelho?</h2>
-    <p class="suave">Os lançamentos feitos aqui já saem com esse nome.</p>
-    <div id="lista-pessoas" class="janela__botoes"></div>
   </dialog>
 
 
