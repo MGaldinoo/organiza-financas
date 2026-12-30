@@ -5,7 +5,7 @@
 // ============================================================
 
 import { readFile } from 'node:fs/promises';
-import { cadastrar, entrar, quemEsta, Recusa, sair } from './acesso.mjs';
+import { chaveConfere, cookieDoAparelho, exigirChave, Recusa } from './acesso.mjs';
 import { executar, lerTudo } from './financas.mjs';
 
 const TAMANHO_MAXIMO = 20_000; // letras por pedido
@@ -40,18 +40,19 @@ const PROTECAO = {
   'X-Robots-Tag': 'noindex', // fora do Google
 };
 
-function responder(conteudo, { codigo = 200, cookie } = {}) {
+function responder(conteudo, codigo = 200) {
   const cabecalhos = { ...PROTECAO, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };
-  if (cookie) cabecalhos['Set-Cookie'] = cookie;
   return new Response(JSON.stringify(conteudo), { status: codigo, headers: cabecalhos });
 }
 
-async function entregarArquivo(caminho) {
+async function entregarArquivo(caminho, cookie) {
   if (!Object.hasOwn(ARQUIVOS, caminho)) return new Response('Não encontrado', { status: 404, headers: PROTECAO });
 
   const [arquivo, tipo] = ARQUIVOS[caminho];
   const conteudo = await readFile(new URL(`./site/${arquivo}`, import.meta.url));
-  return new Response(conteudo, { headers: { ...PROTECAO, 'Content-Type': tipo, 'Cache-Control': 'no-cache' } });
+  const cabecalhos = { ...PROTECAO, 'Content-Type': tipo, 'Cache-Control': 'no-cache' };
+  if (cookie) cabecalhos['Set-Cookie'] = cookie;
+  return new Response(conteudo, { headers: cabecalhos });
 }
 
 // Lê o corpo e recusa pedidos disparados por outros sites
@@ -72,24 +73,14 @@ async function lerCorpo(pedido) {
 }
 
 const ROTAS = {
-  'POST /api/cadastrar': async (pedido) => responder({ ok: true }, { cookie: await cadastrar(await lerCorpo(pedido)) }),
-
-  'POST /api/entrar': async (pedido) => responder({ ok: true }, { cookie: await entrar(await lerCorpo(pedido)) }),
-
-  'POST /api/sair': async (pedido) => {
-    await lerCorpo(pedido);
-    return responder({ ok: true }, { cookie: await sair(pedido) });
-  },
-
   'GET /api/dados': async (pedido) => {
-    const usuario = await quemEsta(pedido);
-    return responder({ usuario, ...(await lerTudo()) });
+    exigirChave(pedido);
+    return responder(await lerTudo());
   },
 
   'POST /api/operacao': async (pedido) => {
-    const corpo = await lerCorpo(pedido);
-    await quemEsta(pedido);
-    await executar(corpo);
+    exigirChave(pedido);
+    await executar(await lerCorpo(pedido));
     return responder({ ok: true });
   },
 
@@ -102,12 +93,17 @@ async function atender(pedido) {
 
   try {
     if (rota) return await rota(pedido);
-    if (pathname.startsWith('/api/')) return responder({ erro: 'Não encontrado.' }, { codigo: 404 });
+    if (pathname.startsWith('/api/')) return responder({ erro: 'Não encontrado.' }, 404);
+
+    // O endereço particular abre o painel e o aparelho passa a ser reconhecido
+    const [, chave, arquivo] = pathname.match(/^\/casa\/([^/]+)\/(manifest\.json)?$/) || [];
+    if (chave && chaveConfere(chave)) return await entregarArquivo(`/${arquivo || ''}`, cookieDoAparelho());
+
     return await entregarArquivo(pathname);
   } catch (erro) {
-    if (erro instanceof Recusa) return responder({ erro: erro.message }, { codigo: erro.codigo });
+    if (erro instanceof Recusa) return responder({ erro: erro.message }, erro.codigo);
     console.error(erro); // o detalhe fica só no registro do servidor
-    return responder({ erro: 'Algo deu errado no servidor. Tente de novo.' }, { codigo: 500 });
+    return responder({ erro: 'Algo deu errado no servidor. Tente de novo.' }, 500);
   }
 }
 

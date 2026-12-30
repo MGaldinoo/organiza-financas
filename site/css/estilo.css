@@ -210,16 +210,16 @@ option {
 
 .topo {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 6px 8px;
+  gap: 8px;
   margin-bottom: 14px;
 }
 
 .topo__nome {
-  font-size: clamp(16px, 4.6vw, 20px);
+  font-size: clamp(14px, 4.4vw, 20px);
   font-weight: 600;
+  white-space: nowrap;
 }
 
 .topo__direita {
@@ -576,20 +576,17 @@ option {
 /* 6. TELA INÍCIO */
 
 .resumo {
+  position: relative;
   padding: 20px;
   border: 1px solid var(--vidro-borda);
   border-radius: 26px;
   background: #18181899;
 }
 
-.resumo__titulo {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-}
-
+/* No celular o mês já está no topo da tela. Aqui fica só o anel, ao lado do valor livre. */
 .resumo__titulo h2 {
+  position: absolute;
+  clip-path: inset(50%);
   font-size: 34px;
   font-weight: 300;
   line-height: 1.05;
@@ -600,10 +597,11 @@ option {
 }
 
 .anel {
-  position: relative;
-  flex: none;
-  width: 96px;
-  height: 96px;
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  width: 92px;
+  height: 92px;
 }
 
 .anel circle {
@@ -645,7 +643,7 @@ option {
   grid-template-columns: repeat(3, auto);
   justify-content: space-between;
   gap: 12px 8px;
-  margin-block: 14px 12px;
+  margin-block: 0 12px;
 }
 
 .resumo__numeros dt {
@@ -662,13 +660,17 @@ option {
 }
 
 .resumo__numeros div:first-child .numero {
-  font-size: clamp(42px, 14vw, 56px);
+  margin-bottom: 14px;
+  font-size: clamp(40px, 12.4vw, 54px);
 }
 
 .anotar {
-  display: grid;
-  gap: 10px;
   margin-block: 14px;
+}
+
+/* No celular, o teclado já resolve: os atalhos só aparecem em telas maiores */
+.anotar .atalhos {
+  display: none;
 }
 
 .frase {
@@ -696,7 +698,37 @@ option {
 
 .grade {
   display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 14px;
+}
+
+/* No celular, conta e reserva vêm primeiro, lado a lado. O resto ocupa a linha inteira. */
+.grade > .vidro {
+  grid-column: 1 / -1;
+}
+
+.grade > .cartao {
+  order: -1;
+}
+
+@media (max-width: 639px) {
+  .grade > .cartao {
+    padding: 18px 16px;
+    font-size: 15px;
+  }
+
+  .grade > .cartao h2 {
+    font-size: 17px;
+  }
+
+  .grade > .cartao .numero {
+    font-size: clamp(26px, 8.4vw, 34px);
+  }
+
+  .grade > .cartao .cartao__pe,
+  .grade > .cartao button {
+    width: 100%;
+  }
 }
 
 .categoria {
@@ -829,17 +861,21 @@ li:first-child > .categoria .barra span {
 /* Tablet: duas colunas */
 @media (min-width: 640px) {
   .grade {
-    grid-template-columns: 1fr 1fr;
     gap: 16px;
   }
 
-  .bloco-ultimos,
-  .bloco-grafico {
-    grid-column: 1 / -1;
+  .grade > .bloco-categorias,
+  .grade > .bloco-calendario {
+    grid-column: auto;
   }
 
-  .bloco-pj {
-    grid-column: 1 / -1;
+  .anotar {
+    display: grid;
+    gap: 10px;
+  }
+
+  .anotar .atalhos {
+    display: flex;
   }
 
   .lista-larga {
@@ -864,8 +900,21 @@ li:first-child > .categoria .barra span {
     background: none;
   }
 
+  .resumo__titulo {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
   .resumo__titulo h2 {
+    position: static;
+    clip-path: none;
     font-size: 42px;
+  }
+
+  .anel {
+    position: relative;
+    inset: auto;
   }
 
   .resumo__numeros {
@@ -880,6 +929,7 @@ li:first-child > .categoria .barra span {
   }
 
   .resumo__numeros div:first-child .numero {
+    margin: 0;
     font-size: 44px;
   }
 
@@ -904,16 +954,20 @@ li:first-child > .categoria .barra span {
     grid-template-columns: 1.15fr 1fr 1fr;
   }
 
+  .grade > .cartao {
+    order: 0;
+  }
+
   .bloco-categorias,
   .bloco-calendario {
     grid-row: 1 / span 2;
   }
 
-  .bloco-ultimos {
+  .grade > .bloco-ultimos {
     grid-column: 1 / span 2;
   }
 
-  .bloco-pj {
+  .grade > .bloco-pj {
     grid-column: 3;
   }
 
@@ -1064,24 +1118,6 @@ li:first-child > .categoria .barra span {
   line-height: 1.05;
 }
 
-.porta form {
-  display: grid;
-  gap: 16px;
-  margin-top: 12px;
-  background: #181818b8;
-}
-
-.porta .capsula button {
-  flex: 1;
-  border: 0;
-}
-
-.porta .capsula [aria-pressed="true"] {
-  background: var(--branco);
-  color: var(--tinta);
-  font-weight: 500;
-}
-
 dialog {
   width: min(480px, 100vw - 24px);
   max-height: calc(100dvh - 24px);
@@ -1166,11 +1202,12 @@ dialog h2 {
   gap: 8px;
 }
 
-.janela__botoes .botao-verde {
+.janela__botoes .botao-verde,
+#lista-pessoas button {
   flex: 1;
 }
 
-#janela-usuario .janela__botoes {
+#janela-pessoas .janela__botoes {
   margin-top: 20px;
 }
 

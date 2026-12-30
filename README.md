@@ -11,7 +11,7 @@ Controle de gastos, contas, reserva de emergência e transição de CLT para PJ,
 - Controla as contas fixas, com calendário de vencimentos.
 - Acompanha a reserva de emergência e a meta.
 - Calcula quanto dá para se pagar por mês como PJ, com férias e 13º.
-- Tem uma conta para cada pessoa da casa, com os mesmos dados nos dois celulares.
+- Mostra os mesmos dados em todos os aparelhos da casa e diz quem fez cada gasto.
 - No Android, recebe o texto de comprovantes pelo botão Compartilhar.
 
 ## Pastas
@@ -19,7 +19,7 @@ Controle de gastos, contas, reserva de emergência e transição de CLT para PJ,
 | Pasta | O que tem |
 | --- | --- |
 | `site/` | HTML, CSS e JavaScript da página |
-| `servidor/` | Login, gravação dos dados e tabelas do banco |
+| `servidor/` | Gravação dos dados e tabelas do banco |
 | `android/` | Aplicativo Android e o script que gera o APK |
 | `testes/` | Roda tudo no computador, com um banco de mentira |
 
@@ -30,7 +30,7 @@ npm install --no-save @electric-sql/pglite
 node testes/local.mjs
 ```
 
-Abra http://localhost:8080. O código de convite é `TESTE`.
+Abra http://localhost:8080/casa/teste/
 
 ## Publicar
 
@@ -39,8 +39,8 @@ Cada envio para a `main` publica sozinho no Neon. Só precisa do segredo `NEON_A
 
 ## Segurança
 
-- São no máximo duas contas, criadas com código de convite.
-- As senhas são embaralhadas com scrypt. Ninguém consegue ler a original.
-- Oito senhas erradas travam a entrada por 15 minutos.
-- O login fica em cookie que o JavaScript não alcança.
-- A chave que assina o APK **não** fica neste repositório. Sem ela não dá para atualizar o aplicativo.
+- Não há login. O painel abre por um endereço particular, `/casa/CHAVE/`, que já vem no aplicativo.
+- Sem a chave, o servidor não mostra nem grava nada.
+- A chave fica só no Neon (variável `CHAVE`) e dentro do APK, nunca neste repositório.
+- Se o endereço vazar, basta trocar a variável `CHAVE` e gerar o APK de novo.
+- A chave que assina o APK também não fica aqui. Sem ela não dá para atualizar o aplicativo.

@@ -97,7 +97,7 @@ function desenharTopo() {
   const { nome } = estado.dados.usuario;
   elemento('mes-atual').textContent = `${mesCurto(estado.mes)} ${estado.mes.slice(0, 4)}`;
   elemento('botao-usuario').textContent = nome[0].toUpperCase();
-  elemento('botao-usuario').setAttribute('aria-label', `Conta de ${nome}`);
+  elemento('botao-usuario').setAttribute('aria-label', `Usando como ${nome}. Trocar`);
 
   for (const tela of TELAS) {
     const aberta = tela === estado.tela;
@@ -132,7 +132,7 @@ function desenharResumo() {
   elemento('anel-gasto').style.strokeDasharray = `${(porcentagem(saiu, entrou) / 100) * voltaInteira} ${voltaInteira}`;
   elemento('anel-gasto').style.visibility = gasto ? 'visible' : 'hidden';
   elemento('resumo-detalhe').textContent = detalhe;
-  elemento('numeros-do-mes').innerHTML = [['Livre no mês', livre], ['Entrou', entrou], ['Saiu', saiu], ['Guardado', guardado]]
+  elemento('numeros-do-mes').innerHTML = [[`Livre em ${nomeDoMes(mes)}`, livre], ['Entrou', entrou], ['Saiu', saiu], ['Guardado', guardado]]
     .map(([nome, valor]) => `<div><dt>${nome}</dt><dd class="numero">${numeroGrande(valor)}</dd></div>`)
     .join('');
 }
@@ -209,7 +209,7 @@ function desenharProximaConta() {
   elemento('cartao-conta').innerHTML = `
     <div>
       <h2>${temContas ? 'Contas em dia' : 'Contas fixas'}</h2>
-      <p>${temContas ? 'Tudo pago neste mês.' : 'Aluguel, luz, internet: cadastre uma vez e acompanhe todo mês.'}</p>
+      <p>${temContas ? 'Tudo pago neste mês.' : 'Cadastre aluguel, luz e internet.'}</p>
     </div>
     <div class="cartao__pe">
       <button class="botao-escuro" type="button" data-acao="nova-conta">Nova conta</button>

@@ -2,7 +2,7 @@
 // ORGANIZA FINANÇAS
 //
 // 1. Conversa com o servidor     4. Janelas de cadastro
-// 2. Entrar e sair               5. Cliques e formulários
+// 2. Quem está usando            5. Cliques e formulários
 // 3. Mudanças e desfazer         6. Início de tudo
 // ============================================================
 
@@ -48,63 +48,45 @@ async function buscarDados() {
   const dados = await pedir('dados');
   dados.ajustes = { ...AJUSTES_EM_BRANCO, ...dados.ajustes };
   estado.dados = dados;
+  reconhecerPessoa();
 }
 
 
-/* 2. ENTRAR E SAIR */
+/* 2. QUEM ESTÁ USANDO
+   Não há login. Cada aparelho só lembra o nome de quem usa. */
 
-let modoDeAcesso = 'entrar';
+const LEMBRANCA = 'organiza-quem';
+
+function reconhecerPessoa() {
+  let guardada = null;
+  try {
+    guardada = Number(localStorage.getItem(LEMBRANCA));
+  } catch {
+    // Sem armazenamento, vale a primeira pessoa da casa
+  }
+  const { pessoas } = estado.dados;
+  estado.dados.usuario = pessoas.find(({ id }) => id === guardada) || pessoas[0];
+}
+
+function escolherPessoa(id) {
+  try {
+    localStorage.setItem(LEMBRANCA, id);
+  } catch {
+    // Vale até fechar a página
+  }
+  estado.dados.usuario = estado.dados.pessoas.find((pessoa) => pessoa.id === id);
+  elemento('janela-pessoas').close();
+  desenharTudo();
+}
 
 function mostrarSomente(id) {
   for (const parte of ['carregando', 'porta', 'painel']) elemento(parte).hidden = parte !== id;
 }
 
-function escolherModo(modo) {
-  const cadastrando = modo === 'cadastrar';
-  modoDeAcesso = modo;
-  elemento('modo-entrar').setAttribute('aria-pressed', String(!cadastrando));
-  elemento('modo-cadastrar').setAttribute('aria-pressed', String(cadastrando));
-  elemento('grupo-convite').hidden = !cadastrando;
-  elemento('acesso-senha').autocomplete = cadastrando ? 'new-password' : 'current-password';
-  elemento('acesso-enviar').textContent = cadastrando ? 'Criar minha conta' : 'Entrar';
-  elemento('acesso-erro').textContent = '';
-}
-
-async function enviarAcesso(evento) {
-  evento.preventDefault();
-  const botao = elemento('acesso-enviar');
-  botao.disabled = true;
-  elemento('acesso-erro').textContent = '';
-
-  try {
-    await pedir(modoDeAcesso, {
-      nome: elemento('acesso-nome').value,
-      senha: elemento('acesso-senha').value,
-      convite: elemento('acesso-convite').value,
-    });
-    elemento('form-acesso').reset();
-    await abrirPainel();
-  } catch (erro) {
-    elemento('acesso-erro').textContent = erro.message;
-  } finally {
-    botao.disabled = false;
-  }
-}
-
-async function sair() {
-  try {
-    await pedir('sair', {});
-  } catch (erro) {
-    mostrarAviso(erro.message);
-    return;
-  }
-  elemento('janela-usuario').close();
-  estado.dados = null;
-  mostrarPorta();
-}
-
-function mostrarPorta() {
-  escolherModo('entrar');
+function mostrarPorta(erro) {
+  elemento('porta-texto').textContent = erro.codigo === 401
+    ? 'Este painel é particular. Abra pelo aplicativo ou pelo seu endereço completo.'
+    : erro.message;
   mostrarSomente('porta');
 }
 
@@ -158,7 +140,6 @@ async function alterar(mensagem, operacao, { podeDesfazer = true } = {}) {
 }
 
 function avisarErro(erro) {
-  if (erro.codigo === 401) mostrarPorta();
   mostrarAviso(`Não foi salvo. ${erro.message}`);
 }
 
@@ -362,8 +343,6 @@ async function gravarAjustes() {
    Cada botão diz o que faz em data-acao, e a lista abaixo responde. */
 
 const ACOES = {
-  'modo-acesso': (botao) => escolherModo(botao.dataset.modo),
-
   'novo-lancamento': (botao) => abrirLancamento({ tipo: botao.dataset.tipo }),
 
   'editar-lancamento': (botao) => abrirLancamento(acharLancamento(botao.dataset.id)),
@@ -407,17 +386,20 @@ const ACOES = {
 
   'ir-para-reserva': () => { location.hash = 'reserva'; },
 
-  'abrir-usuario': () => {
-    const { usuario, pessoas } = estado.dados;
-    const outra = pessoas.find((pessoa) => pessoa.id !== usuario.id);
-    elemento('usuario-titulo').textContent = `Olá, ${usuario.nome}`;
-    elemento('usuario-casa').textContent = outra
-      ? `Você divide este painel com ${outra.nome}.`
-      : 'A segunda conta da casa ainda não foi criada.';
-    elemento('janela-usuario').showModal();
+  'abrir-pessoas': () => {
+    elemento('lista-pessoas').innerHTML = estado.dados.pessoas
+      .map(({ id, nome }) => {
+        const classe = id === estado.dados.usuario.id ? 'botao-verde' : '';
+        return `<button class="${classe}" type="button" data-acao="escolher-pessoa" data-id="${id}">${limparTexto(nome)}</button>`;
+      })
+      .join('');
+    elemento('janela-pessoas').showModal();
   },
 
-  sair,
+  'escolher-pessoa': (botao) => escolherPessoa(Number(botao.dataset.id)),
+
+  'tentar-de-novo': () => location.reload(),
+
   desfazer,
 };
 
@@ -426,7 +408,6 @@ document.addEventListener('click', (evento) => {
   if (botao) ACOES[botao.dataset.acao](botao);
 });
 
-elemento('form-acesso').addEventListener('submit', enviarAcesso);
 elemento('form-frase').addEventListener('submit', salvarFrase);
 elemento('form-lancamento').addEventListener('submit', salvarLancamento);
 elemento('form-conta').addEventListener('submit', salvarConta);
@@ -515,8 +496,8 @@ document.addEventListener('visibilitychange', async () => {
     preencherListas();
     preencherAjustes();
     desenharTudo();
-  } catch (erro) {
-    if (erro.codigo === 401) mostrarPorta();
+  } catch {
+    // Sem internet agora: continua mostrando o que já tinha
   }
 });
 
@@ -526,7 +507,4 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
 
 if (location.hash.startsWith('#anotar=')) abrirTelaDoEndereco();
 
-abrirPainel().catch((erro) => {
-  mostrarPorta();
-  if (erro.codigo !== 401) elemento('acesso-erro').textContent = erro.message;
-});
+abrirPainel().catch(mostrarPorta);

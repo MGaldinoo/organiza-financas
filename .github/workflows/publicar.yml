@@ -43,7 +43,7 @@ jobs:
           echo "::add-mask::$BANCO"
           psql "$BANCO" -q -v ON_ERROR_STOP=1 -f servidor/banco.sql
 
-      # O código de convite já está guardado no Neon e continua valendo
+      # A chave da casa já está guardada no Neon e continua valendo
       - name: Publicar
         run: |
           npx -y neon@9.26.0 functions deploy financas --src publicar --no-bundle \

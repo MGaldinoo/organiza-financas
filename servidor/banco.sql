@@ -5,28 +5,15 @@
 -- Pode rodar este arquivo de novo sem perder nada.
 -- ============================================================
 
--- As duas pessoas da casa
+-- As pessoas da casa. Servem só para saber quem fez cada gasto.
 CREATE TABLE IF NOT EXISTS usuarios (
   id          serial PRIMARY KEY,
-  nome        text NOT NULL,
-  senha       text NOT NULL,                       -- embaralhada, nunca a original
-  criado_em   timestamptz NOT NULL DEFAULT now()
+  nome        text NOT NULL
 );
 CREATE UNIQUE INDEX IF NOT EXISTS usuarios_nome ON usuarios (lower(nome));
-
--- Aparelhos que estão com a conta aberta
-CREATE TABLE IF NOT EXISTS sessoes (
-  codigo      text PRIMARY KEY,                    -- também embaralhado
-  usuario_id  integer NOT NULL REFERENCES usuarios (id) ON DELETE CASCADE,
-  expira_em   timestamptz NOT NULL
-);
-
--- Senhas erradas, para travar quem fica tentando adivinhar
-CREATE TABLE IF NOT EXISTS tentativas (
-  chave       text NOT NULL,
-  quando      timestamptz NOT NULL DEFAULT now()
-);
-CREATE INDEX IF NOT EXISTS tentativas_chave ON tentativas (chave, quando);
+INSERT INTO usuarios (nome)
+  SELECT nome FROM (VALUES ('Matheus'), ('Esposa')) AS casa (nome)
+  WHERE NOT EXISTS (SELECT 1 FROM usuarios);
 
 -- Contas que vencem todo mês
 CREATE TABLE IF NOT EXISTS contas (

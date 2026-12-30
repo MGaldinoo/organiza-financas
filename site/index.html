@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#121212">
 
   <!-- Deixa instalar na tela inicial do Android e do iPhone -->
-  <link rel="manifest" href="/manifest.json">
+  <link rel="manifest" href="manifest.json">
   <link rel="icon" href="/icone-192.png">
   <link rel="apple-touch-icon" href="/icone-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -25,33 +25,11 @@
   <p id="carregando" class="carregando">Abrindo suas finanças…</p>
 
 
-  <!-- ================== ENTRAR OU CRIAR CONTA ================== -->
+  <!-- Só aparece para quem abre o endereço sem a chave da casa, ou sem internet -->
   <main id="porta" class="porta" hidden>
     <h1>Organiza Finanças</h1>
-    <p class="suave">O controle de dinheiro da casa, para você e para quem divide a vida com você.</p>
-
-    <form id="form-acesso" class="vidro" novalidate>
-      <div class="capsula" role="group" aria-label="O que você quer fazer">
-        <button id="modo-entrar" type="button" data-acao="modo-acesso" data-modo="entrar">Entrar</button>
-        <button id="modo-cadastrar" type="button" data-acao="modo-acesso" data-modo="cadastrar">Criar conta</button>
-      </div>
-
-      <label>
-        Seu nome
-        <input id="acesso-nome" type="text" autocomplete="username" maxlength="30">
-      </label>
-      <label>
-        Senha
-        <input id="acesso-senha" type="password" autocomplete="current-password" maxlength="200">
-      </label>
-      <label id="grupo-convite">
-        Código de convite
-        <input id="acesso-convite" type="text" autocomplete="off" autocapitalize="characters">
-      </label>
-
-      <p id="acesso-erro" class="alerta" role="alert"></p>
-      <button id="acesso-enviar" class="botao-verde" type="submit"></button>
-    </form>
+    <p id="porta-texto" class="suave"></p>
+    <button class="botao-verde" type="button" data-acao="tentar-de-novo">Tentar de novo</button>
   </main>
 
 
@@ -80,7 +58,7 @@
           <output id="mes-atual"></output>
           <button type="button" data-acao="mudar-mes" data-passo="1" aria-label="Próximo mês">›</button>
         </div>
-        <button id="botao-usuario" class="usuario" type="button" data-acao="abrir-usuario"></button>
+        <button id="botao-usuario" class="usuario" type="button" data-acao="abrir-pessoas"></button>
       </div>
     </header>
 
@@ -282,7 +260,7 @@
 
 
     <footer class="rodape">
-      <p>Organiza Finanças. Seus dados ficam guardados na sua conta e aparecem nos dois celulares.</p>
+      <p>Organiza Finanças. Seus dados ficam guardados e aparecem em todos os seus aparelhos.</p>
     </footer>
   </div>
 
@@ -374,14 +352,11 @@
   </dialog>
 
 
-  <!-- ================= JANELA: USUÁRIO ================= -->
-  <dialog id="janela-usuario" aria-labelledby="usuario-titulo">
-    <h2 id="usuario-titulo"></h2>
-    <p id="usuario-casa" class="suave"></p>
-    <div class="janela__botoes">
-      <button type="button" data-acao="sair">Sair da conta</button>
-      <button class="botao-verde" type="button" data-acao="fechar-janela">Voltar</button>
-    </div>
+  <!-- ================= JANELA: QUEM ESTÁ USANDO ================= -->
+  <dialog id="janela-pessoas" aria-labelledby="pessoas-titulo">
+    <h2 id="pessoas-titulo">Quem usa este aparelho?</h2>
+    <p class="suave">Os lançamentos feitos aqui já saem com esse nome.</p>
+    <div id="lista-pessoas" class="janela__botoes"></div>
   </dialog>
 
 

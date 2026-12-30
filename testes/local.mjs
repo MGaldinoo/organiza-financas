@@ -1,6 +1,6 @@
 // Roda o projeto inteiro no computador, com um banco de mentira na memória.
 // Uso: npm install --no-save @electric-sql/pglite && node testes/local.mjs
-// Depois abra http://localhost:8080. O código de convite é TESTE.
+// Depois abra http://localhost:8080/casa/teste/.
 
 import { createServer } from 'node:http';
 import { cp, readFile, rm } from 'node:fs/promises';
@@ -26,7 +26,7 @@ createServer(async (pedido, resposta) => {
 
 process.env.DATABASE_URL = 'postgres://teste@teste.local/teste';
 process.env.SQL_URL = 'http://localhost:8081';
-process.env.CONVITE = 'TESTE';
+process.env.CHAVE = 'teste';
 
 // Monta a mesma pasta que vai para o Neon
 await rm(new URL('publicar/', raiz), { recursive: true, force: true });
@@ -44,4 +44,4 @@ createServer(async (pedido, resposta) => {
   }));
   resposta.writeHead(resultado.status, Object.fromEntries(resultado.headers));
   resposta.end(Buffer.from(await resultado.arrayBuffer()));
-}).listen(8080, () => console.log('No ar: http://localhost:8080'));
+}).listen(8080, () => console.log('No ar: http://localhost:8080/casa/teste/'));
