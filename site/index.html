@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Organiza Finanças</title>
+  <meta name="description" content="Controle de gastos, contas e reserva da casa.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#121212">
+
+  <!-- Deixa instalar na tela inicial do Android e do iPhone -->
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" href="/icone-192.png">
+  <link rel="apple-touch-icon" href="/icone-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Finanças">
+
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap">
+  <link rel="stylesheet" href="/css/estilo.css">
+  <script type="module" src="/js/app.js"></script>
+</head>
+
+<body>
+
+  <p id="carregando" class="carregando">Abrindo suas finanças…</p>
+
+
+  <!-- ================== ENTRAR OU CRIAR CONTA ================== -->
+  <main id="porta" class="porta" hidden>
+    <h1>Organiza Finanças</h1>
+    <p class="suave">O controle de dinheiro da casa, para você e para quem divide a vida com você.</p>
+
+    <form id="form-acesso" class="vidro" novalidate>
+      <div class="capsula" role="group" aria-label="O que você quer fazer">
+        <button id="modo-entrar" type="button" data-acao="modo-acesso" data-modo="entrar">Entrar</button>
+        <button id="modo-cadastrar" type="button" data-acao="modo-acesso" data-modo="cadastrar">Criar conta</button>
+      </div>
+
+      <label>
+        Seu nome
+        <input id="acesso-nome" type="text" autocomplete="username" maxlength="30">
+      </label>
+      <label>
+        Senha
+        <input id="acesso-senha" type="password" autocomplete="current-password" maxlength="200">
+      </label>
+      <label id="grupo-convite">
+        Código de convite
+        <input id="acesso-convite" type="text" autocomplete="off" autocapitalize="characters">
+      </label>
+
+      <p id="acesso-erro" class="alerta" role="alert"></p>
+      <button id="acesso-enviar" class="botao-verde" type="submit"></button>
+    </form>
+  </main>
+
+
+  <!-- ===================== O PAINEL ===================== -->
+  <div id="painel" class="painel" hidden>
+
+    <header class="topo">
+      <h1 class="topo__nome">Organiza Finanças</h1>
+
+      <!-- No celular, este menu flutua na parte de baixo -->
+      <nav class="menu" aria-label="Telas">
+        <ul class="capsula">
+          <li><a href="#inicio">Início</a></li>
+          <li><a href="#gastos">Gastos</a></li>
+          <li class="menu__item-novo">
+            <button class="menu__novo" type="button" data-acao="novo-lancamento" data-tipo="gasto" aria-label="Novo lançamento">+</button>
+          </li>
+          <li><a href="#contas">Contas</a></li>
+          <li><a href="#reserva">Reserva</a></li>
+        </ul>
+      </nav>
+
+      <div class="topo__direita">
+        <div class="seletor-mes" role="group" aria-label="Mês exibido">
+          <button type="button" data-acao="mudar-mes" data-passo="-1" aria-label="Mês anterior">‹</button>
+          <output id="mes-atual"></output>
+          <button type="button" data-acao="mudar-mes" data-passo="1" aria-label="Próximo mês">›</button>
+        </div>
+        <button id="botao-usuario" class="usuario" type="button" data-acao="abrir-usuario"></button>
+      </div>
+    </header>
+
+
+    <main>
+
+      <!-- =================== TELA: INÍCIO =================== -->
+      <section id="tela-inicio" class="tela" aria-labelledby="titulo-mes">
+
+        <!-- Os números do mês -->
+        <header class="resumo">
+          <div class="resumo__titulo">
+            <h2 id="titulo-mes"></h2>
+            <div class="anel">
+              <svg viewBox="0 0 104 104" aria-hidden="true">
+                <circle class="anel__fundo" cx="52" cy="52" r="46"/>
+                <circle id="anel-gasto" class="anel__valor" cx="52" cy="52" r="46"/>
+              </svg>
+              <p><strong id="porcentagem-gasta"></strong> gasto</p>
+            </div>
+          </div>
+          <dl id="numeros-do-mes" class="resumo__numeros"></dl>
+          <p id="resumo-detalhe" class="suave"></p>
+        </header>
+
+        <!-- Anotação rápida -->
+        <div class="anotar">
+          <form id="form-frase" class="frase">
+            <label class="so-leitor" for="frase">Anote um gasto como se fosse no WhatsApp</label>
+            <input id="frase" type="text" autocomplete="off" placeholder="gasolina 60 pix">
+            <button class="botao-verde" type="submit">Lançar</button>
+          </form>
+          <div class="atalhos">
+            <button type="button" data-acao="usar-frase">recarga celular 25</button>
+            <button type="button" data-acao="usar-frase">gasolina moto 60</button>
+            <button type="button" data-acao="usar-frase">guardei 200</button>
+          </div>
+        </div>
+
+        <div class="grade">
+          <article class="vidro bloco-categorias">
+            <h2>Para onde foi</h2>
+            <ul id="lista-categorias"></ul>
+          </article>
+
+          <article class="vidro bloco-calendario">
+            <h2>Contas do mês</h2>
+            <ol id="calendario" class="calendario"></ol>
+            <ul class="legenda">
+              <li class="legenda__paga">Paga</li>
+              <li class="legenda__aberta">Falta pagar</li>
+              <li class="legenda__vencida">Vencida</li>
+            </ul>
+          </article>
+
+          <article id="cartao-conta" class="cartao cartao--verde"></article>
+          <article id="cartao-reserva" class="cartao cartao--branco"></article>
+
+          <article class="vidro bloco-ultimos">
+            <h2>Últimos lançamentos</h2>
+            <ul id="lista-ultimos" class="lista-larga"></ul>
+          </article>
+
+          <article id="cartao-pj" class="vidro bloco-pj"></article>
+
+          <article class="vidro bloco-grafico">
+            <header class="titulo">
+              <div>
+                <h2 id="titulo-grafico">Mês a mês</h2>
+                <p id="comparacao-mes" class="suave"></p>
+              </div>
+              <ul class="legenda">
+                <li class="legenda__paga">Entrou</li>
+                <li class="legenda__aberta">Saiu</li>
+              </ul>
+            </header>
+            <figure id="grafico" class="grafico" aria-labelledby="titulo-grafico"></figure>
+          </article>
+        </div>
+      </section>
+
+
+      <!-- =================== TELA: GASTOS =================== -->
+      <section id="tela-gastos" class="tela" aria-labelledby="titulo-gastos" hidden>
+        <header class="titulo">
+          <h2 id="titulo-gastos" class="titulo-grande">Lançamentos</h2>
+          <p id="total-filtrado"></p>
+        </header>
+
+        <search class="filtros vidro">
+          <label class="filtros__busca">
+            Buscar
+            <input id="filtro-busca" type="search" placeholder="mercado, gasolina">
+          </label>
+          <label>
+            Categoria
+            <select id="filtro-categoria"></select>
+          </label>
+          <label>
+            Pagamento
+            <select id="filtro-pagamento"></select>
+          </label>
+          <label>
+            Quem
+            <select id="filtro-quem"></select>
+          </label>
+        </search>
+
+        <div id="lista-lancamentos" class="vidro"></div>
+      </section>
+
+
+      <!-- =================== TELA: CONTAS =================== -->
+      <section id="tela-contas" class="tela" aria-labelledby="titulo-contas" hidden>
+        <header class="titulo">
+          <h2 id="titulo-contas" class="titulo-grande">Contas do mês</h2>
+          <button class="botao-verde" type="button" data-acao="nova-conta">Nova conta</button>
+        </header>
+
+        <div class="vidro">
+          <p id="contas-resumo"></p>
+          <div class="barra"><span id="contas-progresso"></span></div>
+          <p class="suave pequeno">Marcar como paga já cria o gasto do mês.</p>
+          <ul id="lista-contas"></ul>
+        </div>
+      </section>
+
+
+      <!-- =================== TELA: RESERVA ================== -->
+      <section id="tela-reserva" class="tela" aria-labelledby="titulo-reserva" hidden>
+        <header class="titulo">
+          <h2 id="titulo-reserva" class="titulo-grande">Reserva de emergência</h2>
+        </header>
+
+        <div class="dupla">
+          <article class="cartao cartao--branco">
+            <p id="reserva-valor" class="numero"></p>
+            <div class="barra"><span id="reserva-progresso"></span></div>
+            <p id="reserva-meta"></p>
+            <p id="reserva-cobertura"></p>
+            <div class="atalhos">
+              <button class="botao-escuro" type="button" data-acao="novo-lancamento" data-tipo="guardar">Guardar</button>
+              <button type="button" data-acao="novo-lancamento" data-tipo="retirar">Retirar</button>
+            </div>
+          </article>
+
+          <article class="vidro">
+            <h2>Sua meta</h2>
+            <div class="campos">
+              <label>
+                Custo de vida por mês
+                <input id="custo-de-vida" type="text" inputmode="decimal" data-ajuste="custoDeVida">
+              </label>
+              <label>
+                Meses de proteção
+                <input id="meses-protecao" type="text" inputmode="numeric" data-ajuste="mesesDeProtecao">
+              </label>
+            </div>
+            <p class="suave pequeno">Conte aluguel, mercado, contas e tudo o que a casa gasta em um mês comum.</p>
+          </article>
+
+          <article class="vidro">
+            <h2>Quanto posso me pagar como PJ</h2>
+            <p class="suave pequeno">
+              Conta com um mês de férias sem faturar, 13º e um terço de férias saindo do seu próprio bolso.
+            </p>
+            <div class="campos">
+              <label>
+                Faturamento por mês
+                <input id="faturamento" type="text" inputmode="decimal" data-ajuste="faturamento">
+              </label>
+              <label>
+                Impostos na nota (%)
+                <input id="imposto" type="text" inputmode="decimal" data-ajuste="imposto">
+              </label>
+              <label>
+                Contador, INSS e outros
+                <input id="custos-fixos" type="text" inputmode="decimal" data-ajuste="custosFixos">
+              </label>
+              <label>
+                Salário CLT líquido hoje
+                <input id="salario-clt" type="text" inputmode="decimal" data-ajuste="salarioClt">
+              </label>
+            </div>
+            <dl id="calculo-pj" class="calculo-pj"></dl>
+            <p class="suave pequeno">
+              Estimativa simples. Imposto e INSS dependem do seu regime: confirme com um contador.
+              FGTS e benefícios não entram.
+            </p>
+          </article>
+
+          <article class="vidro">
+            <h2>Movimentos da reserva</h2>
+            <ul id="lista-reserva"></ul>
+          </article>
+        </div>
+      </section>
+    </main>
+
+
+    <footer class="rodape">
+      <p>Organiza Finanças. Seus dados ficam guardados na sua conta e aparecem nos dois celulares.</p>
+    </footer>
+  </div>
+
+
+  <!-- ================= JANELA: LANÇAMENTO ================= -->
+  <dialog id="janela-lancamento" aria-labelledby="lancamento-titulo">
+    <form id="form-lancamento" novalidate>
+      <h2 id="lancamento-titulo"></h2>
+
+      <fieldset class="tipos" aria-label="Tipo">
+        <label><input id="tipo-gasto" type="radio" name="tipo" value="gasto"><span>Gasto</span></label>
+        <label><input id="tipo-entrada" type="radio" name="tipo" value="entrada"><span>Entrada</span></label>
+        <label><input id="tipo-guardar" type="radio" name="tipo" value="guardar"><span>Guardar</span></label>
+        <label><input id="tipo-retirar" type="radio" name="tipo" value="retirar"><span>Retirar</span></label>
+      </fieldset>
+
+      <label>
+        Valor (R$)
+        <input id="lancamento-valor" class="campo-valor" type="text" inputmode="decimal" placeholder="0,00" autocomplete="off">
+      </label>
+      <label>
+        Descrição
+        <input id="lancamento-nome" type="text" autocomplete="off" maxlength="120">
+      </label>
+
+      <div class="campos">
+        <label id="grupo-categoria">
+          Categoria
+          <select id="lancamento-categoria"></select>
+        </label>
+        <label>
+          Pagamento
+          <select id="lancamento-pagamento"></select>
+        </label>
+        <label>
+          Data
+          <input id="lancamento-data" type="date">
+        </label>
+        <label>
+          Quem
+          <select id="lancamento-quem"></select>
+        </label>
+      </div>
+
+      <p id="lancamento-erro" class="alerta" role="alert"></p>
+
+      <div class="janela__botoes">
+        <button id="lancamento-excluir" type="button" data-acao="excluir-lancamento">Excluir</button>
+        <button type="button" data-acao="fechar-janela">Cancelar</button>
+        <button class="botao-verde" type="submit">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
+
+  <!-- ================= JANELA: CONTA FIXA ================= -->
+  <dialog id="janela-conta" aria-labelledby="conta-titulo">
+    <form id="form-conta" novalidate>
+      <h2 id="conta-titulo"></h2>
+
+      <label>
+        Conta
+        <input id="conta-nome" type="text" autocomplete="off" maxlength="120">
+      </label>
+      <label>
+        Valor (R$)
+        <input id="conta-valor" class="campo-valor" type="text" inputmode="decimal" placeholder="0,00" autocomplete="off">
+      </label>
+
+      <div class="campos">
+        <label>
+          Dia do vencimento
+          <input id="conta-dia" type="text" inputmode="numeric">
+        </label>
+        <label>
+          Categoria
+          <select id="conta-categoria"></select>
+        </label>
+      </div>
+
+      <p id="conta-erro" class="alerta" role="alert"></p>
+
+      <div class="janela__botoes">
+        <button id="conta-excluir" type="button" data-acao="excluir-conta">Excluir</button>
+        <button type="button" data-acao="fechar-janela">Cancelar</button>
+        <button class="botao-verde" type="submit">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
+
+  <!-- ================= JANELA: USUÁRIO ================= -->
+  <dialog id="janela-usuario" aria-labelledby="usuario-titulo">
+    <h2 id="usuario-titulo"></h2>
+    <p id="usuario-casa" class="suave"></p>
+    <div class="janela__botoes">
+      <button type="button" data-acao="sair">Sair da conta</button>
+      <button class="botao-verde" type="button" data-acao="fechar-janela">Voltar</button>
+    </div>
+  </dialog>
+
+
+  <!-- Aviso rápido que aparece depois de cada ação -->
+  <div id="aviso" class="aviso" role="status" hidden>
+    <span id="aviso-texto"></span>
+    <button id="aviso-desfazer" type="button" data-acao="desfazer">Desfazer</button>
+  </div>
+</body>
+</html>

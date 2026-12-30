@@ -1,0 +1,7 @@
+node_modules/
+publicar/
+android/saida/
+*.jks
+*.keystore
+*.apk
+.env

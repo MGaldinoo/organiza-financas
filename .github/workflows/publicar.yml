@@ -1,0 +1,60 @@
+# Publica o site e o servidor no Neon a cada envio para o GitHub.
+# Precisa de um segredo no repositório: NEON_API_KEY (o mesmo do Notícias Agora).
+name: Publicar no Neon
+
+on:
+  push:
+    branches: [main]
+    paths: ['site/**', 'servidor/**', '.github/workflows/publicar.yml']
+  workflow_dispatch:
+
+permissions: { contents: read }
+concurrency: { group: publicar, cancel-in-progress: false }
+
+env:
+  PROJETO: solitary-cell-99141633
+  RAMO: br-summer-term-bl6484ax
+  ENDERECO: https://br-summer-term-bl6484ax-financas.compute.c-17.us-east-1.aws.neon.tech
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+    steps:
+      - name: Conferir a chave do Neon
+        run: |
+          [ -n "$NEON_API_KEY" ] || { echo "::error::Falta o segredo NEON_API_KEY."; exit 1; }
+
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+
+      - name: Montar a pasta que vai para o ar
+        run: |
+          mkdir publicar
+          cp servidor/*.mjs publicar/
+          cp -r site publicar/site
+
+      - name: Atualizar as tabelas (não apaga nada)
+        run: |
+          BANCO=$(npx -y neon@9.26.0 connection-string --project-id "$PROJETO" --branch "$RAMO")
+          echo "::add-mask::$BANCO"
+          psql "$BANCO" -q -v ON_ERROR_STOP=1 -f servidor/banco.sql
+
+      # O código de convite já está guardado no Neon e continua valendo
+      - name: Publicar
+        run: |
+          npx -y neon@9.26.0 functions deploy financas --src publicar --no-bundle \
+            --project-id "$PROJETO" --branch "$RAMO"
+
+      - name: Conferir se está no ar
+        run: |
+          for i in $(seq 1 20); do
+            if curl -fsS --max-time 20 "$ENDERECO/api/saude" | grep -q '"ok":true'; then
+              echo "No ar: $ENDERECO" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0
+            fi
+            sleep 6
+          done
+          echo "::error::O site não respondeu."; exit 1

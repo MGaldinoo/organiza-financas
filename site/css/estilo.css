@@ -1,0 +1,1212 @@
+/* ==============================================================
+   ORGANIZA FINANÇAS
+
+   1. Cores e medidas        6. Tela Início
+   2. Base da página         7. Tela Gastos
+   3. Botões e campos        8. Tela Contas
+   4. Topo e menu            9. Tela Reserva
+   5. Vidro, cartões e       10. Porta de entrada, janelas,
+      peças reutilizadas         aviso e rodapé
+
+   O celular vem primeiro. Os @media só acrescentam o que
+   muda quando a tela é maior.
+   ============================================================== */
+
+
+/* 1. CORES E MEDIDAS
+   Para mudar a cara do site, comece por aqui. */
+
+:root {
+  color-scheme: dark;
+
+  --verde: #1ed760;
+  --verde-escuro: #0f5c2c;
+  --preto: #121212;
+  --tinta: #0d0d0d;          /* letra em cima do verde e do branco */
+  --branco: #ffffff;
+  --suave: #c4c4c4;
+  --alerta: #ff9d94;
+
+  /* Vidro: branco bem transparente por cima do fundo */
+  --vidro: #ffffff14;
+  --vidro-borda: #ffffff3d;
+  --trilho: #ffffff2b;       /* parte vazia das barras */
+  --placa: #1c1c1c;          /* menu e janelas */
+
+  --margem: max(16px, env(safe-area-inset-left, 0px));
+  --area-de-baixo: env(safe-area-inset-bottom, 0px);
+}
+
+
+/* 2. BASE DA PÁGINA */
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+html {
+  background: var(--preto);
+}
+
+body {
+  margin: 0;
+  color: var(--branco);
+  font: 400 16px/1.35 Outfit, system-ui, sans-serif;
+  overflow-x: clip;
+}
+
+/* As luzes verdes que aparecem por trás do vidro */
+body::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  background:
+    radial-gradient(circle at 104% -4%, var(--verde) 0, transparent 34vmax),
+    radial-gradient(circle at -6% 104%, var(--verde) 0, transparent 26vmax),
+    radial-gradient(circle at 40% 0%, var(--verde-escuro) 0, transparent 45vmax);
+  opacity: 0.8;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd,
+figure {
+  margin: 0;
+  padding: 0;
+}
+
+h2 {
+  font-size: 19px;
+  font-weight: 500;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+:focus-visible {
+  outline: 3px solid var(--verde);
+  outline-offset: 2px;
+}
+
+.suave {
+  color: var(--suave);
+}
+
+.pequeno {
+  font-size: 14px;
+}
+
+.alerta {
+  color: var(--alerta);
+  font-weight: 500;
+}
+
+/* Some da tela, mas continua sendo lido em voz alta */
+.so-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.carregando {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  color: var(--suave);
+}
+
+
+/* 3. BOTÕES E CAMPOS */
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  min-height: 46px; /* tamanho confortável para o dedo */
+  padding: 0 20px;
+  border: 1px solid #ffffff73;
+  border-radius: 24px;
+  background: transparent;
+  cursor: pointer;
+}
+
+button:active {
+  scale: 0.97;
+}
+
+.botao-verde {
+  border-color: var(--verde);
+  background: var(--verde);
+  color: var(--tinta);
+  font-weight: 600;
+}
+
+.botao-escuro {
+  border-color: var(--tinta);
+  background: var(--tinta);
+  color: var(--branco);
+  font-weight: 500;
+}
+
+label {
+  display: grid;
+  align-content: end;
+  gap: 6px;
+  color: var(--suave);
+  font-size: 14px;
+}
+
+input,
+select {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid #ffffff73;
+  border-radius: 16px;
+  background: #00000059;
+  color: var(--branco);
+  font-size: 16px; /* abaixo disso o iPhone dá zoom sozinho */
+}
+
+/* As opções abrem numa lista do sistema, que precisa de fundo próprio */
+option {
+  background: #242424;
+}
+
+.campos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+
+/* 4. TOPO E MENU */
+
+.painel {
+  width: 100%;
+  max-width: 1320px;
+  margin-inline: auto;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) var(--margem) calc(104px + var(--area-de-baixo));
+}
+
+.topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 8px;
+  margin-bottom: 14px;
+}
+
+.topo__nome {
+  font-size: clamp(16px, 4.6vw, 20px);
+  font-weight: 600;
+}
+
+.topo__direita {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.seletor-mes {
+  display: flex;
+  align-items: center;
+}
+
+.seletor-mes button {
+  width: 32px;
+  padding: 0;
+  border: 0;
+  font-size: 24px;
+}
+
+.seletor-mes output {
+  min-width: 66px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* Bolinha com a inicial de quem está usando */
+.usuario {
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--branco);
+  color: var(--tinta);
+  font-weight: 600;
+}
+
+.capsula {
+  display: flex;
+  padding: 4px;
+  border: 1px solid var(--vidro-borda);
+  border-radius: 32px;
+}
+
+/* No celular o menu flutua embaixo, perto do polegar */
+.menu {
+  position: fixed;
+  z-index: 5;
+  right: var(--margem);
+  bottom: calc(14px + var(--area-de-baixo));
+  left: var(--margem);
+}
+
+.menu ul {
+  display: grid;
+  grid-template-columns: 1fr 1fr 56px 1fr 1fr;
+  align-items: center;
+  max-width: 460px;
+  margin-inline: auto;
+  background: var(--placa);
+}
+
+.menu a {
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  border-radius: 26px;
+  color: var(--branco);
+  font-size: 15px;
+  text-decoration: none;
+}
+
+.menu a[aria-current] {
+  background: var(--branco);
+  color: var(--tinta);
+  font-weight: 500;
+}
+
+.menu__novo {
+  display: block;
+  width: 48px;
+  min-height: 48px;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--verde);
+  color: var(--tinta);
+  font-size: 30px;
+  font-weight: 300;
+  line-height: 1;
+}
+
+/* No computador, tudo fica dentro de uma placa de vidro e o menu sobe */
+@media (min-width: 900px) {
+  .painel {
+    margin-block: 28px;
+    padding: 24px 28px 20px;
+    border: 1px solid var(--vidro-borda);
+    border-radius: 34px;
+    background: #181818b8;
+    backdrop-filter: blur(28px);
+    -webkit-backdrop-filter: blur(28px);
+  }
+
+  .topo {
+    margin-bottom: 26px;
+  }
+
+  .menu {
+    position: static;
+  }
+
+  .menu ul {
+    display: flex;
+    background: none;
+  }
+
+  .menu a {
+    min-height: 44px;
+    padding-inline: 20px;
+  }
+
+  .menu__item-novo {
+    order: 1; /* o botão + vai para o fim da fila */
+    margin-left: 4px;
+  }
+
+  .menu__novo {
+    width: 44px;
+    min-height: 44px;
+  }
+}
+
+/* Um respiro das bordas quando a janela é menor que a placa */
+@media (min-width: 900px) and (max-width: 1376px) {
+  .painel {
+    width: calc(100% - 56px);
+  }
+}
+
+
+/* 5. VIDRO, CARTÕES E PEÇAS REUTILIZADAS */
+
+.vidro {
+  padding: 20px;
+  border: 1px solid var(--vidro-borda);
+  border-radius: 24px;
+  background: var(--vidro);
+}
+
+/* Cartões em cor cheia, para o que pede atenção */
+.cartao {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px;
+  border-radius: 24px;
+  color: var(--tinta);
+}
+
+.cartao--verde {
+  background: var(--verde);
+}
+
+.cartao--branco {
+  background: var(--branco);
+}
+
+.cartao button {
+  border-color: var(--tinta);
+}
+
+.cartao :focus-visible {
+  outline-color: var(--tinta);
+}
+
+.cartao__pe {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+/* Números grandes e finos, com os centavos pequenos no alto */
+.numero {
+  font-size: 36px;
+  font-weight: 300;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.numero sup {
+  font-size: 0.45em;
+  line-height: 0;
+  vertical-align: 0.85em;
+}
+
+.titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.titulo-grande {
+  font-size: clamp(28px, 7vw, 42px);
+  font-weight: 300;
+  line-height: 1.1;
+}
+
+.atalhos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Barra fina de progresso */
+.barra {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--trilho);
+}
+
+.barra span {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--verde);
+}
+
+.cartao--branco .barra {
+  background: #d4d4d4;
+}
+
+.cartao--branco .barra span {
+  background: var(--tinta);
+}
+
+/* Linha de lançamento: ícone, descrição e valor */
+.lancamento {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 9px 0;
+  border: 0;
+  border-radius: 12px;
+  text-align: left;
+}
+
+.lancamento__nome {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.lancamento small,
+.conta small {
+  display: block;
+  color: var(--suave);
+  font-size: 14px;
+}
+
+.valor {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.valor--entrada {
+  color: var(--verde);
+}
+
+.icone {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid #ffffff73;
+  border-radius: 50%;
+}
+
+.icone svg {
+  width: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-size: 14px;
+}
+
+.legenda li::before {
+  content: "";
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--branco);
+}
+
+.legenda .legenda__aberta::before {
+  background: var(--verde);
+}
+
+.legenda .legenda__vencida::before {
+  background: var(--alerta);
+}
+
+/* Ao abrir uma tela, os blocos surgem um depois do outro */
+.tela > *,
+.grade > *,
+.dupla > * {
+  animation: surgir 0.45s ease-out backwards;
+}
+
+.tela > :nth-child(2) { animation-delay: 0.06s; }
+.tela > :nth-child(3) { animation-delay: 0.12s; }
+.grade > :nth-child(2),
+.dupla > :nth-child(2) { animation-delay: 0.18s; }
+.grade > :nth-child(3),
+.dupla > :nth-child(3) { animation-delay: 0.24s; }
+.grade > :nth-child(n + 4),
+.dupla > :nth-child(n + 4) { animation-delay: 0.3s; }
+
+@keyframes surgir {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+
+/* Respeita quem pediu menos animação no aparelho */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+
+/* 6. TELA INÍCIO */
+
+.resumo {
+  padding: 20px;
+  border: 1px solid var(--vidro-borda);
+  border-radius: 26px;
+  background: #18181899;
+}
+
+.resumo__titulo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.resumo__titulo h2 {
+  font-size: 34px;
+  font-weight: 300;
+  line-height: 1.05;
+}
+
+.resumo__titulo h2::first-letter {
+  text-transform: uppercase;
+}
+
+.anel {
+  position: relative;
+  flex: none;
+  width: 96px;
+  height: 96px;
+}
+
+.anel circle {
+  fill: none;
+  stroke-width: 9;
+}
+
+.anel__fundo {
+  stroke: var(--trilho);
+}
+
+.anel__valor {
+  stroke: var(--verde);
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.6s ease-out;
+  rotate: -90deg;
+  transform-origin: center;
+}
+
+.anel p {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  color: var(--suave);
+  font-size: 13px;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.anel strong {
+  color: var(--branco);
+  font-size: 22px;
+  font-weight: 400;
+}
+
+.resumo__numeros {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
+  gap: 12px 8px;
+  margin-block: 14px 12px;
+}
+
+.resumo__numeros dt {
+  color: var(--suave);
+}
+
+.resumo__numeros .numero {
+  font-size: clamp(20px, 6vw, 26px);
+}
+
+/* O valor livre é o mais importante: ocupa a linha inteira no celular */
+.resumo__numeros div:first-child {
+  grid-column: 1 / -1;
+}
+
+.resumo__numeros div:first-child .numero {
+  font-size: clamp(42px, 14vw, 56px);
+}
+
+.anotar {
+  display: grid;
+  gap: 10px;
+  margin-block: 14px;
+}
+
+.frase {
+  display: flex;
+  padding: 5px;
+  border-radius: 30px;
+  background: var(--branco);
+}
+
+.frase input {
+  min-height: 46px;
+  border: 0;
+  border-radius: 24px;
+  background: transparent;
+  color: var(--tinta);
+}
+
+.frase input::placeholder {
+  color: #5f5f5f;
+}
+
+.frase button {
+  flex: none;
+}
+
+.grade {
+  display: grid;
+  gap: 14px;
+}
+
+.categoria {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 5px 12px;
+  width: 100%;
+  padding: 7px 0;
+  border: 0;
+  border-radius: 8px;
+  text-align: left;
+}
+
+.categoria small {
+  color: var(--suave);
+  font-size: 14px;
+}
+
+.categoria .barra {
+  grid-column: 1 / -1;
+}
+
+.categoria .barra span {
+  background: var(--branco);
+}
+
+/* A categoria que mais pesou ganha o verde */
+li:first-child > .categoria .barra span {
+  background: var(--verde);
+}
+
+/* Calendário das contas */
+.calendario {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+  margin-block: 12px;
+  font-size: 14px;
+  text-align: center;
+}
+
+.calendario li {
+  height: 34px;
+  border-radius: 17px;
+  line-height: 34px;
+}
+
+.calendario__semana {
+  color: var(--suave);
+}
+
+.calendario__hoje {
+  box-shadow: inset 0 0 0 1px var(--branco);
+}
+
+.calendario .calendario__paga {
+  background: var(--branco);
+  color: var(--tinta);
+}
+
+.calendario .calendario__aberta {
+  background: var(--verde);
+  color: var(--tinta);
+}
+
+.calendario .calendario__vencida {
+  background: var(--alerta);
+  color: var(--tinta);
+}
+
+.bloco-pj {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+/* Gráfico de seis meses */
+.grafico {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+
+.grafico__mes {
+  padding: 10px 0;
+  border-radius: 14px;
+  color: var(--suave);
+  font-size: 13px;
+  text-align: center;
+}
+
+.grafico__mes--atual {
+  background: var(--trilho);
+}
+
+.grafico__barras {
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  gap: 4px;
+  height: 160px;
+  margin-bottom: 8px;
+}
+
+.grafico__barra {
+  width: 34%;
+  max-width: 44px;
+  min-height: 3px;
+  border-radius: 6px;
+  background: var(--branco);
+}
+
+.grafico__barra--saiu {
+  background: var(--verde);
+}
+
+.grafico__mes strong {
+  display: block;
+  color: var(--branco);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.grafico__mes span {
+  display: block;
+  white-space: nowrap;
+}
+
+/* Tablet: duas colunas */
+@media (min-width: 640px) {
+  .grade {
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .bloco-ultimos,
+  .bloco-grafico {
+    grid-column: 1 / -1;
+  }
+
+  .bloco-pj {
+    grid-column: 1 / -1;
+  }
+
+  .lista-larga {
+    columns: 2;
+    column-gap: 32px;
+  }
+
+  .lista-larga li {
+    break-inside: avoid;
+  }
+}
+
+/* Computador: título e números numa linha só, blocos em três colunas */
+@media (min-width: 900px) {
+  .resumo {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 4px 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  .resumo__titulo h2 {
+    font-size: 42px;
+  }
+
+  .resumo__numeros {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px 40px;
+    margin: 0;
+  }
+
+  .resumo__numeros .numero {
+    font-size: 32px;
+  }
+
+  .resumo__numeros div:first-child .numero {
+    font-size: 44px;
+  }
+
+  .resumo__numeros div {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  #resumo-detalhe {
+    grid-column: 1 / -1;
+    margin-top: 10px;
+  }
+
+  .anotar {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    margin-block: 20px;
+  }
+
+  .grade {
+    grid-template-columns: 1.15fr 1fr 1fr;
+  }
+
+  .bloco-categorias,
+  .bloco-calendario {
+    grid-row: 1 / span 2;
+  }
+
+  .bloco-ultimos {
+    grid-column: 1 / span 2;
+  }
+
+  .bloco-pj {
+    grid-column: 3;
+  }
+
+  .grafico__barras {
+    height: 190px;
+  }
+}
+
+
+/* 7. TELA GASTOS */
+
+.filtros {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.filtros__busca {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 760px) {
+  .filtros {
+    grid-template-columns: 2fr 1fr 1fr 1fr;
+  }
+
+  .filtros__busca {
+    grid-column: auto;
+  }
+}
+
+.dia {
+  margin-top: 18px;
+  color: var(--suave);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.dia:first-child {
+  margin-top: 0;
+}
+
+
+/* 8. TELA CONTAS */
+
+#tela-contas .barra {
+  margin-block: 12px;
+}
+
+.conta {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--trilho);
+}
+
+.conta:first-child {
+  margin-top: 14px;
+}
+
+.conta__marcador {
+  width: 46px;
+  padding: 0;
+  font-size: 20px;
+}
+
+.conta__marcador[aria-pressed="true"] {
+  border-color: var(--verde);
+  background: var(--verde);
+  color: var(--tinta);
+}
+
+.conta__editar {
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  text-align: left;
+}
+
+.conta small.alerta {
+  color: var(--alerta);
+}
+
+
+/* 9. TELA RESERVA */
+
+.dupla {
+  display: grid;
+  gap: 14px;
+}
+
+.dupla .numero {
+  font-size: 48px;
+}
+
+.dupla .campos {
+  margin-block: 14px;
+}
+
+.calculo-pj {
+  margin-block: 18px 10px;
+}
+
+.calculo-pj div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--trilho);
+}
+
+/* A última linha é a resposta da conta */
+.calculo-pj div:last-child {
+  border: 0;
+  font-size: 21px;
+}
+
+.calculo-pj div:last-child dd {
+  color: var(--verde);
+}
+
+@media (min-width: 760px) {
+  .dupla {
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+}
+
+
+/* 10. PORTA DE ENTRADA, JANELAS, AVISO E RODAPÉ */
+
+.porta {
+  display: grid;
+  align-content: center;
+  gap: 12px;
+  width: min(420px, 100% - 32px);
+  min-height: 100dvh;
+  margin-inline: auto;
+  padding-block: 32px;
+}
+
+.porta h1 {
+  font-size: 40px;
+  font-weight: 300;
+  line-height: 1.05;
+}
+
+.porta form {
+  display: grid;
+  gap: 16px;
+  margin-top: 12px;
+  background: #181818b8;
+}
+
+.porta .capsula button {
+  flex: 1;
+  border: 0;
+}
+
+.porta .capsula [aria-pressed="true"] {
+  background: var(--branco);
+  color: var(--tinta);
+  font-weight: 500;
+}
+
+dialog {
+  width: min(480px, 100vw - 24px);
+  max-height: calc(100dvh - 24px);
+  padding: 24px;
+  border: 1px solid var(--vidro-borda);
+  border-radius: 28px;
+  background: #1f1f1f;
+  color: var(--branco);
+  overflow: auto;
+}
+
+dialog[open] {
+  animation: surgir 0.25s ease-out;
+}
+
+dialog::backdrop {
+  background: #000000b3;
+}
+
+dialog form {
+  display: grid;
+  gap: 16px;
+}
+
+dialog h2 {
+  font-size: 26px;
+  font-weight: 400;
+}
+
+.campo-valor {
+  min-height: 64px;
+  font-size: 34px;
+  font-weight: 300;
+}
+
+/* Gasto, Entrada, Guardar e Retirar */
+.tipos {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.tipos label {
+  position: relative;
+  color: var(--branco);
+}
+
+/* O campo continua lá, invisível, por cima do botão desenhado */
+.tipos input {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  min-height: 0;
+  opacity: 0;
+}
+
+.tipos span {
+  display: grid;
+  place-items: center;
+  min-height: 46px;
+  border: 1px solid #ffffff73;
+  border-radius: 24px;
+}
+
+.tipos input:checked + span {
+  border-color: var(--branco);
+  background: var(--branco);
+  color: var(--tinta);
+  font-weight: 500;
+}
+
+.tipos input:focus-visible + span {
+  outline: 3px solid var(--verde);
+  outline-offset: 2px;
+}
+
+.janela__botoes {
+  display: flex;
+  gap: 8px;
+}
+
+.janela__botoes .botao-verde {
+  flex: 1;
+}
+
+#janela-usuario .janela__botoes {
+  margin-top: 20px;
+}
+
+/* Aviso rápido com a opção de desfazer */
+.aviso {
+  position: fixed;
+  z-index: 9;
+  bottom: calc(86px + var(--area-de-baixo));
+  left: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: min(480px, 100vw - 32px);
+  min-height: 58px;
+  padding: 6px 6px 6px 20px;
+  border-radius: 30px;
+  background: var(--branco);
+  color: var(--tinta);
+  font-size: 15px;
+  translate: -50%;
+}
+
+.aviso button {
+  border-color: var(--tinta);
+}
+
+@media (min-width: 900px) {
+  .aviso {
+    bottom: 28px;
+  }
+}
+
+.rodape {
+  margin-top: 24px;
+  color: var(--suave);
+  font-size: 14px;
+  text-align: center;
+}

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nome">Organiza Finanças</string>
+    <string name="endereco" translatable="false">https://br-summer-term-bl6484ax-financas.compute.c-17.us-east-1.aws.neon.tech/</string>
+
+    <color name="fundo">#121212</color>
+
+    <!-- Tela escura do começo ao fim, sem barra de título -->
+    <style name="Tema" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/fundo</item>
+        <item name="android:statusBarColor">@color/fundo</item>
+        <item name="android:navigationBarColor">@color/fundo</item>
+        <item name="android:colorAccent">#1ED760</item>
+    </style>
+</resources>

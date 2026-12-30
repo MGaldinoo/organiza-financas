@@ -1,0 +1,532 @@
+// ============================================================
+// ORGANIZA FINANÇAS
+//
+// 1. Conversa com o servidor     4. Janelas de cadastro
+// 2. Entrar e sair               5. Cliques e formulários
+// 3. Mudanças e desfazer         6. Início de tudo
+// ============================================================
+
+import {
+  CATEGORIAS, CATEGORIAS_DE_ENTRADA, criarId, elemento, emReais, hoje, lerDinheiro, limparTexto,
+  mesDeHoje, montarOpcoes, PAGAMENTOS, semCifrao, somarMeses, TELAS,
+} from './apoio.js';
+import { lerFrase } from './frase.js';
+import { desenharLancamentos, desenharReserva, desenharTudo, estado, pagamentoDaConta, vencimento } from './telas.js';
+
+
+/* 1. CONVERSA COM O SERVIDOR */
+
+class ErroDoServidor extends Error {
+  constructor(mensagem, codigo) {
+    super(mensagem);
+    this.codigo = codigo;
+  }
+}
+
+async function pedir(caminho, corpo) {
+  let resposta;
+  try {
+    resposta = await fetch(`/api/${caminho}`, corpo && {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(corpo),
+    });
+  } catch {
+    throw new ErroDoServidor('Sem internet. Confira a conexão e tente de novo.', 0);
+  }
+
+  const conteudo = await resposta.json().catch(() => ({}));
+  if (!resposta.ok) throw new ErroDoServidor(conteudo.erro || 'O servidor não respondeu. Tente de novo.', resposta.status);
+  return conteudo;
+}
+
+const AJUSTES_EM_BRANCO = {
+  custoDeVida: 0, mesesDeProtecao: 6, faturamento: 0, imposto: 0, custosFixos: 0, salarioClt: 0,
+};
+
+async function buscarDados() {
+  const dados = await pedir('dados');
+  dados.ajustes = { ...AJUSTES_EM_BRANCO, ...dados.ajustes };
+  estado.dados = dados;
+}
+
+
+/* 2. ENTRAR E SAIR */
+
+let modoDeAcesso = 'entrar';
+
+function mostrarSomente(id) {
+  for (const parte of ['carregando', 'porta', 'painel']) elemento(parte).hidden = parte !== id;
+}
+
+function escolherModo(modo) {
+  const cadastrando = modo === 'cadastrar';
+  modoDeAcesso = modo;
+  elemento('modo-entrar').setAttribute('aria-pressed', String(!cadastrando));
+  elemento('modo-cadastrar').setAttribute('aria-pressed', String(cadastrando));
+  elemento('grupo-convite').hidden = !cadastrando;
+  elemento('acesso-senha').autocomplete = cadastrando ? 'new-password' : 'current-password';
+  elemento('acesso-enviar').textContent = cadastrando ? 'Criar minha conta' : 'Entrar';
+  elemento('acesso-erro').textContent = '';
+}
+
+async function enviarAcesso(evento) {
+  evento.preventDefault();
+  const botao = elemento('acesso-enviar');
+  botao.disabled = true;
+  elemento('acesso-erro').textContent = '';
+
+  try {
+    await pedir(modoDeAcesso, {
+      nome: elemento('acesso-nome').value,
+      senha: elemento('acesso-senha').value,
+      convite: elemento('acesso-convite').value,
+    });
+    elemento('form-acesso').reset();
+    await abrirPainel();
+  } catch (erro) {
+    elemento('acesso-erro').textContent = erro.message;
+  } finally {
+    botao.disabled = false;
+  }
+}
+
+async function sair() {
+  try {
+    await pedir('sair', {});
+  } catch (erro) {
+    mostrarAviso(erro.message);
+    return;
+  }
+  elemento('janela-usuario').close();
+  estado.dados = null;
+  mostrarPorta();
+}
+
+function mostrarPorta() {
+  escolherModo('entrar');
+  mostrarSomente('porta');
+}
+
+
+/* 3. MUDANÇAS E DESFAZER
+   A tela muda na hora e o servidor é avisado em seguida.
+   Se ele recusar, tudo volta a ser como estava. */
+
+let desfazerUltima = null;
+let relogioDoAviso;
+
+const LISTA_DA_OPERACAO = { lancamento: 'lancamentos', conta: 'contas' };
+
+function aplicarNaTela({ acao, item, id }) {
+  const [verbo, assunto] = acao.split('-');
+  if (assunto === 'ajustes') {
+    estado.dados.ajustes = item;
+    return;
+  }
+
+  const lista = estado.dados[LISTA_DA_OPERACAO[assunto]];
+  const posicao = lista.findIndex((existente) => existente.id === (id || item.id));
+  if (verbo === 'excluir') lista.splice(posicao, 1);
+  else if (posicao >= 0) lista[posicao] = item;
+  else lista.push(item);
+}
+
+// A operação que desfaz a outra
+function inverter({ acao, item, id }) {
+  const assunto = acao.split('-')[1];
+  const anterior = estado.dados[LISTA_DA_OPERACAO[assunto]].find((existente) => existente.id === (id || item.id));
+  return anterior ? { acao: `salvar-${assunto}`, item: { ...anterior } } : { acao: `excluir-${assunto}`, id: item.id };
+}
+
+async function alterar(mensagem, operacao, { podeDesfazer = true } = {}) {
+  const contraria = inverter(operacao);
+  aplicarNaTela(operacao);
+  desenharTudo();
+  mostrarAviso(mensagem);
+
+  try {
+    await pedir('operacao', operacao);
+    if (!podeDesfazer) return;
+    desfazerUltima = contraria;
+    mostrarAviso(mensagem, true);
+  } catch (erro) {
+    aplicarNaTela(contraria);
+    desenharTudo();
+    avisarErro(erro);
+  }
+}
+
+function avisarErro(erro) {
+  if (erro.codigo === 401) mostrarPorta();
+  mostrarAviso(`Não foi salvo. ${erro.message}`);
+}
+
+function desfazer() {
+  if (!desfazerUltima) return;
+  const operacao = desfazerUltima;
+  desfazerUltima = null;
+  alterar('Desfeito', operacao, { podeDesfazer: false });
+}
+
+function mostrarAviso(mensagem, comDesfazer = false) {
+  elemento('aviso-texto').textContent = mensagem;
+  elemento('aviso-desfazer').hidden = !comDesfazer;
+  elemento('aviso').hidden = false;
+
+  clearTimeout(relogioDoAviso);
+  relogioDoAviso = setTimeout(() => { elemento('aviso').hidden = true; }, 7000);
+}
+
+
+/* 4. JANELAS DE CADASTRO */
+
+let idEmEdicao = null; // vazio quando é um cadastro novo
+
+const tipoEscolhido = () => document.querySelector('input[name="tipo"]:checked').value;
+const mexeNaReserva = (tipo) => tipo === 'guardar' || tipo === 'retirar';
+
+const acharLancamento = (id) => estado.dados.lancamentos.find((item) => item.id === id);
+const acharConta = (id) => estado.dados.contas.find((conta) => conta.id === id);
+
+// Cada tipo tem suas categorias. A reserva não precisa de nenhuma.
+function ajustarCategorias(categoria) {
+  const tipo = tipoEscolhido();
+
+  elemento('grupo-categoria').hidden = mexeNaReserva(tipo);
+  elemento('lancamento-categoria').innerHTML = montarOpcoes(tipo === 'entrada' ? CATEGORIAS_DE_ENTRADA : CATEGORIAS);
+  if (categoria && !mexeNaReserva(tipo)) elemento('lancamento-categoria').value = categoria;
+}
+
+// Serve para criar, para editar e para conferir um comprovante compartilhado
+function abrirLancamento(item = {}) {
+  const editando = Boolean(acharLancamento(item.id));
+  idEmEdicao = editando ? item.id : null;
+
+  elemento('lancamento-titulo').textContent = editando ? 'Editar lançamento' : 'Novo lançamento';
+  elemento(`tipo-${item.tipo || 'gasto'}`).checked = true;
+  ajustarCategorias(item.categoria);
+  elemento('lancamento-valor').value = item.valor ? semCifrao(item.valor) : '';
+  elemento('lancamento-nome').value = item.nome || '';
+  elemento('lancamento-pagamento').value = item.pagamento || PAGAMENTOS[0];
+  elemento('lancamento-data').value = item.data || hoje();
+  elemento('lancamento-quem').value = item.quem || estado.dados.usuario.id;
+  elemento('lancamento-excluir').hidden = !editando;
+  elemento('lancamento-erro').textContent = '';
+
+  elemento('janela-lancamento').showModal();
+  if (!item.valor) elemento('lancamento-valor').focus();
+}
+
+function abrirConta(conta) {
+  idEmEdicao = conta ? conta.id : null;
+
+  elemento('conta-titulo').textContent = conta ? 'Editar conta' : 'Nova conta';
+  elemento('conta-nome').value = conta ? conta.nome : '';
+  elemento('conta-valor').value = conta ? semCifrao(conta.valor) : '';
+  elemento('conta-dia').value = conta ? conta.dia : '';
+  elemento('conta-categoria').value = conta ? conta.categoria : 'Moradia';
+  elemento('conta-excluir').hidden = !conta;
+  elemento('conta-erro').textContent = '';
+
+  elemento('janela-conta').showModal();
+  elemento('conta-nome').focus();
+}
+
+function salvarLancamento(evento) {
+  evento.preventDefault();
+
+  const tipo = tipoEscolhido();
+  const valor = lerDinheiro(elemento('lancamento-valor').value);
+  const data = elemento('lancamento-data').value;
+
+  if (!valor || !data) {
+    elemento('lancamento-erro').textContent = valor ? 'Escolha a data.' : 'Digite um valor maior que zero.';
+    return;
+  }
+
+  const categoria = mexeNaReserva(tipo) ? 'Reserva' : elemento('lancamento-categoria').value;
+  const nomePadrao = { guardar: 'Guardado', retirar: 'Retirada' }[tipo] || categoria;
+  const nome = elemento('lancamento-nome').value.trim() || nomePadrao;
+  const item = {
+    ...(acharLancamento(idEmEdicao) || { id: criarId() }),
+    tipo,
+    valor,
+    data,
+    categoria,
+    nome,
+    pagamento: elemento('lancamento-pagamento').value,
+    quem: Number(elemento('lancamento-quem').value),
+  };
+
+  elemento('janela-lancamento').close();
+  estado.mes = data.slice(0, 7); // mostra o mês em que o lançamento caiu
+  alterar(idEmEdicao ? 'Lançamento atualizado' : `${nome}, ${emReais(valor)}`, { acao: 'salvar-lancamento', item });
+}
+
+function salvarConta(evento) {
+  evento.preventDefault();
+
+  const nome = elemento('conta-nome').value.trim();
+  const valor = lerDinheiro(elemento('conta-valor').value);
+  const dia = Number(elemento('conta-dia').value);
+
+  if (!nome || !valor || !Number.isInteger(dia) || dia < 1 || dia > 31) {
+    elemento('conta-erro').textContent = 'Preencha nome, valor e um dia de 1 a 31.';
+    return;
+  }
+
+  const item = { id: idEmEdicao || criarId(), nome, valor, dia, categoria: elemento('conta-categoria').value };
+  elemento('janela-conta').close();
+  alterar(idEmEdicao ? 'Conta atualizada' : `${nome} cadastrada`, { acao: 'salvar-conta', item });
+}
+
+function salvarFrase(evento) {
+  evento.preventDefault();
+
+  const item = lerFrase(elemento('frase').value);
+  if (!item) {
+    mostrarAviso('Faltou o valor. Tente: gasolina 60 pix');
+    return;
+  }
+
+  item.quem = estado.dados.usuario.id;
+  elemento('frase').value = '';
+  estado.mes = mesDeHoje();
+  alterar(`${item.nome}, ${emReais(item.valor)} em ${item.categoria}`, { acao: 'salvar-lancamento', item });
+}
+
+// Pagar cria o gasto do mês. Tocar de novo desfaz o pagamento.
+function alternarPagamento(id) {
+  const conta = acharConta(id);
+  const pagamento = pagamentoDaConta(conta, estado.mes);
+
+  if (pagamento) {
+    alterar(`${conta.nome} voltou para em aberto`, { acao: 'excluir-lancamento', id: pagamento.id });
+    return;
+  }
+
+  alterar(`${conta.nome} paga`, {
+    acao: 'salvar-lancamento',
+    item: {
+      id: criarId(),
+      tipo: 'gasto',
+      nome: conta.nome,
+      valor: conta.valor,
+      categoria: conta.categoria,
+      pagamento: 'Pix',
+      quem: estado.dados.usuario.id,
+      data: estado.mes === mesDeHoje() ? hoje() : vencimento(conta, estado.mes),
+      contaId: conta.id,
+    },
+  });
+}
+
+// --- Campos da tela Reserva, que calculam enquanto a pessoa digita ---
+
+const camposDeAjuste = document.querySelectorAll('[data-ajuste]');
+const NAO_SAO_DINHEIRO = ['mesesDeProtecao', 'imposto'];
+
+function preencherAjustes() {
+  for (const campo of camposDeAjuste) {
+    const nome = campo.dataset.ajuste;
+    const valor = estado.dados.ajustes[nome];
+    campo.value = NAO_SAO_DINHEIRO.includes(nome) ? String(valor).replace('.', ',') : semCifrao(valor);
+  }
+}
+
+function calcularAjuste({ target: campo }) {
+  const nome = campo.dataset.ajuste;
+  const numero = Math.max(0, parseFloat(campo.value.replace(',', '.')) || 0);
+
+  if (nome === 'mesesDeProtecao') estado.dados.ajustes[nome] = Math.round(numero);
+  else if (nome === 'imposto') estado.dados.ajustes[nome] = Math.min(100, numero);
+  else estado.dados.ajustes[nome] = lerDinheiro(campo.value);
+
+  desenharReserva();
+}
+
+// Ao sair do campo, arruma o formato e grava
+async function gravarAjustes() {
+  preencherAjustes();
+  desenharTudo();
+  try {
+    await pedir('operacao', { acao: 'salvar-ajustes', item: estado.dados.ajustes });
+  } catch (erro) {
+    avisarErro(erro);
+  }
+}
+
+
+/* 5. CLIQUES E FORMULÁRIOS
+   Cada botão diz o que faz em data-acao, e a lista abaixo responde. */
+
+const ACOES = {
+  'modo-acesso': (botao) => escolherModo(botao.dataset.modo),
+
+  'novo-lancamento': (botao) => abrirLancamento({ tipo: botao.dataset.tipo }),
+
+  'editar-lancamento': (botao) => abrirLancamento(acharLancamento(botao.dataset.id)),
+
+  'excluir-lancamento': () => {
+    elemento('janela-lancamento').close();
+    alterar('Lançamento excluído', { acao: 'excluir-lancamento', id: idEmEdicao });
+  },
+
+  'nova-conta': () => abrirConta(null),
+
+  'editar-conta': (botao) => abrirConta(acharConta(botao.dataset.id)),
+
+  'excluir-conta': () => {
+    elemento('janela-conta').close();
+    alterar('Conta excluída', { acao: 'excluir-conta', id: idEmEdicao });
+  },
+
+  'pagar-conta': (botao) => alternarPagamento(botao.dataset.id),
+
+  'fechar-janela': (botao) => botao.closest('dialog').close(),
+
+  'mudar-mes': (botao) => {
+    estado.mes = somarMeses(estado.mes, Number(botao.dataset.passo));
+    desenharTudo();
+  },
+
+  'usar-frase': (botao) => {
+    elemento('frase').value = botao.textContent;
+    elemento('frase').focus();
+  },
+
+  // Leva para a tela Gastos já com a categoria escolhida
+  'filtrar-categoria': (botao) => {
+    elemento('filtro-busca').value = '';
+    elemento('filtro-pagamento').value = '';
+    elemento('filtro-quem').value = '';
+    elemento('filtro-categoria').value = botao.dataset.categoria;
+    location.hash = 'gastos';
+  },
+
+  'ir-para-reserva': () => { location.hash = 'reserva'; },
+
+  'abrir-usuario': () => {
+    const { usuario, pessoas } = estado.dados;
+    const outra = pessoas.find((pessoa) => pessoa.id !== usuario.id);
+    elemento('usuario-titulo').textContent = `Olá, ${usuario.nome}`;
+    elemento('usuario-casa').textContent = outra
+      ? `Você divide este painel com ${outra.nome}.`
+      : 'A segunda conta da casa ainda não foi criada.';
+    elemento('janela-usuario').showModal();
+  },
+
+  sair,
+  desfazer,
+};
+
+document.addEventListener('click', (evento) => {
+  const botao = evento.target.closest('[data-acao]');
+  if (botao) ACOES[botao.dataset.acao](botao);
+});
+
+elemento('form-acesso').addEventListener('submit', enviarAcesso);
+elemento('form-frase').addEventListener('submit', salvarFrase);
+elemento('form-lancamento').addEventListener('submit', salvarLancamento);
+elemento('form-conta').addEventListener('submit', salvarConta);
+
+for (const opcao of document.querySelectorAll('input[name="tipo"]')) {
+  opcao.addEventListener('change', () => ajustarCategorias());
+}
+
+for (const filtro of ['busca', 'categoria', 'pagamento', 'quem']) {
+  elemento(`filtro-${filtro}`).addEventListener('input', desenharLancamentos);
+}
+
+for (const campo of camposDeAjuste) {
+  campo.addEventListener('input', calcularAjuste);
+  campo.addEventListener('change', gravarAjustes);
+}
+
+
+/* 6. INÍCIO DE TUDO */
+
+function preencherListas() {
+  const pessoas = estado.dados.pessoas
+    .map(({ id, nome }) => `<option value="${id}">${limparTexto(nome)}</option>`)
+    .join('');
+
+  elemento('filtro-categoria').innerHTML = montarOpcoes([...CATEGORIAS, ...CATEGORIAS_DE_ENTRADA, 'Reserva'], 'Todas');
+  elemento('filtro-pagamento').innerHTML = montarOpcoes(PAGAMENTOS, 'Todos');
+  elemento('filtro-quem').innerHTML = `<option value="">Todos</option>${pessoas}`;
+  elemento('lancamento-pagamento').innerHTML = montarOpcoes(PAGAMENTOS);
+  elemento('lancamento-quem').innerHTML = pessoas;
+  elemento('conta-categoria').innerHTML = montarOpcoes(CATEGORIAS);
+}
+
+// O endereço decide a tela: #contas abre Contas
+function abrirTelaDoEndereco() {
+  const pedida = location.hash.slice(1);
+  if (pedida.startsWith('anotar=')) {
+    receberCompartilhado(pedida.slice('anotar='.length));
+    return;
+  }
+  estado.tela = TELAS.includes(pedida) ? pedida : 'inicio';
+  if (!estado.dados) return;
+  desenharTudo();
+  scrollTo(0, 0);
+}
+
+// O aplicativo Android abre #anotar=texto quando alguém compartilha um comprovante com ele.
+// Nada é gravado direto: a janela abre preenchida, para a pessoa conferir.
+let compartilhado = '';
+
+function receberCompartilhado(textoCodificado) {
+  try {
+    compartilhado = decodeURIComponent(textoCodificado);
+  } catch {
+    compartilhado = '';
+  }
+  history.replaceState(null, '', '#inicio');
+  estado.tela = 'inicio';
+  if (estado.dados) conferirCompartilhado();
+}
+
+function conferirCompartilhado() {
+  if (!compartilhado) return;
+  const item = lerFrase(compartilhado);
+  compartilhado = '';
+  desenharTudo();
+  if (item) abrirLancamento(item);
+  else mostrarAviso('Não achei um valor nesse texto. Anote pelo botão +.');
+}
+
+async function abrirPainel() {
+  await buscarDados();
+  preencherListas();
+  preencherAjustes();
+  mostrarSomente('painel');
+  abrirTelaDoEndereco();
+  conferirCompartilhado();
+}
+
+// Ao voltar para o app, traz o que a outra pessoa anotou enquanto isso
+document.addEventListener('visibilitychange', async () => {
+  const mexendo = document.querySelector('dialog[open]') || document.activeElement?.dataset?.ajuste;
+  if (document.hidden || !estado.dados || mexendo) return;
+  try {
+    await buscarDados();
+    preencherListas();
+    preencherAjustes();
+    desenharTudo();
+  } catch (erro) {
+    if (erro.codigo === 401) mostrarPorta();
+  }
+});
+
+addEventListener('hashchange', abrirTelaDoEndereco);
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
+
+if (location.hash.startsWith('#anotar=')) abrirTelaDoEndereco();
+
+abrirPainel().catch((erro) => {
+  mostrarPorta();
+  if (erro.codigo !== 401) elemento('acesso-erro').textContent = erro.message;
+});
