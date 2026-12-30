@@ -39,7 +39,8 @@ Abra http://localhost:8080
 
 1. `npm install --no-save esbuild html-minifier-terser && node compacto/gerar.mjs`
 2. Enviar para o GitHub.
-3. No banco, gravar o código do commit na linha `versao` de `site_arquivos` e publicar a Function de novo.
+3. No banco, gravar o código do commit na linha `versao` de `site_arquivos` e publicar a Function com
+   outro valor em `PUBLICACAO`. Sem mudar esse valor, o Neon mantém ligado o servidor antigo.
 
 A Function (`compacto/carregador.mjs`) busca aquela versão neste repositório uma vez só e guarda no
 banco. Para voltar atrás, basta gravar o código do commit anterior. Quem está com o site aberto
