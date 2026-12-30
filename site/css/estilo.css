@@ -235,14 +235,17 @@ option {
   }
 }
 
-/* O símbolo da logo, recortado da própria imagem */
+/* O símbolo da logo, recortado da própria imagem. A imagem só aparece dentro do
+   content-box, para o nome escrito logo abaixo não entrar no recorte. */
 .topo__nome::before {
   content: "";
   flex: none;
+  box-sizing: border-box;
   width: 36px;
   height: 36px;
+  padding: 7.4px 5px;
   border-radius: 10px;
-  background: #000 url("/logo.webp") -24.6px -11.2px / 82px;
+  background: url("/logo.webp") -20.26px -12.24px / 64.06px content-box content-box, #000;
 }
 
 .topo__direita {
