@@ -1,5 +1,5 @@
 # Publica o site e o servidor no Neon a cada envio para o GitHub.
-# Precisa de um segredo no repositório: NEON_API_KEY (o mesmo do Notícias Agora).
+# Precisa de um segredo no repositório: NEON_API_KEY (uma chave de API do Neon).
 name: Publicar no Neon
 
 on:
@@ -17,16 +17,27 @@ env:
   ENDERECO: https://br-summer-term-bl6484ax-financas.compute.c-17.us-east-1.aws.neon.tech
 
 jobs:
+  # Sem a chave, o código é guardado normalmente e a publicação só é pulada
+  conferir:
+    runs-on: ubuntu-latest
+    outputs:
+      tem-chave: ${{ steps.chave.outputs.tem }}
+    steps:
+      - id: chave
+        env:
+          NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
+        run: |
+          if [ -n "$NEON_API_KEY" ]; then echo "tem=sim" >> "$GITHUB_OUTPUT"
+          else echo "::notice::Falta o segredo NEON_API_KEY. O código foi guardado, mas não publicado."; fi
+
   publicar:
+    needs: conferir
+    if: needs.conferir.outputs.tem-chave == 'sim'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
       NEON_API_KEY: ${{ secrets.NEON_API_KEY }}
     steps:
-      - name: Conferir a chave do Neon
-        run: |
-          [ -n "$NEON_API_KEY" ] || { echo "::error::Falta o segredo NEON_API_KEY."; exit 1; }
-
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
