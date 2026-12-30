@@ -72,7 +72,10 @@ async function lerCorpo(pedido) {
 }
 
 const ROTAS = {
-  'POST /api/cadastrar': async (pedido) => responder({ ok: true }, 200, await cadastrar(await lerCorpo(pedido), pedido)),
+  'POST /api/cadastrar': async (pedido) => {
+    await cadastrar(await lerCorpo(pedido), pedido);
+    return responder({ ok: true });
+  },
 
   'POST /api/entrar': async (pedido) => responder({ ok: true }, 200, await entrar(await lerCorpo(pedido))),
 

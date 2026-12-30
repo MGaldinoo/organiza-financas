@@ -70,13 +70,27 @@ function escolherModo(modo) {
   elemento('acesso-senha').placeholder = cadastrando ? 'Pelo menos 8 caracteres' : '';
   elemento('acesso-enviar').textContent = cadastrando ? 'Criar minha conta' : 'Entrar';
   elemento('acesso-erro').textContent = '';
+  elemento('acesso-recado').textContent = '';
 }
 
 function alternarSenha() {
-  const mostrar = elemento('acesso-senha').type === 'password';
+  mostrarSenha(elemento('acesso-senha').type === 'password');
+}
+
+function mostrarSenha(mostrar) {
   elemento('acesso-senha').type = mostrar ? 'text' : 'password';
   elemento('ver-senha').textContent = mostrar ? 'Ocultar' : 'Mostrar';
   elemento('ver-senha').setAttribute('aria-pressed', String(mostrar));
+}
+
+// Conta criada: volta para Entrar com o e-mail pronto, faltando só a senha
+function pedirEntrada() {
+  escolherModo('entrar');
+  mostrarSenha(false);
+  elemento('acesso-nome').value = '';
+  elemento('acesso-senha').value = '';
+  elemento('acesso-recado').textContent = 'Conta criada! Agora entre com a sua senha.';
+  elemento('acesso-senha').focus();
 }
 
 async function enviarAcesso(evento) {
@@ -92,8 +106,13 @@ async function enviarAcesso(evento) {
       email: elemento('acesso-email').value,
       senha: elemento('acesso-senha').value,
     });
+    if (modoDeAcesso === 'cadastrar') {
+      pedirEntrada();
+      return;
+    }
     await abrirPainel();
     elemento('form-acesso').reset();
+    mostrarSenha(false);
   } catch (erro) {
     elemento('acesso-erro').textContent = erro.message;
   } finally {

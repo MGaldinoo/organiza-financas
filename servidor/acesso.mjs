@@ -81,6 +81,7 @@ function lerEmailESenha({ email, senha }) {
 
 // --- O que a tela pode pedir ---
 
+// Só cria a conta. Para usar, a pessoa entra em seguida com o e-mail e a senha.
 export async function cadastrar(corpo, pedido) {
   const nome = String(corpo.nome || '').trim();
   if (nome.length < 2 || nome.length > 40) throw new Recusa('Diga como quer ser chamado, com 2 a 40 letras.');
@@ -106,7 +107,6 @@ export async function cadastrar(corpo, pedido) {
     [nome, email, await embaralharSenha(senha), donoAntigo, randomBytes(32).toString('hex')]);
   if (!novo) throw new Recusa('Já existe uma conta com esse e-mail. Toque em Entrar.', 409);
 
-  return abrirSessao(novo.id);
 }
 
 export async function entrar(corpo) {

@@ -1348,6 +1348,15 @@ li:first-child > .categoria .barra span {
   visibility: visible;
 }
 
+.recado {
+  color: var(--verde);
+  font-weight: 500;
+}
+
+.recado:empty {
+  display: none;
+}
+
 .campo-senha {
   position: relative;
   display: grid;

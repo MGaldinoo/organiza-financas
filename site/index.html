@@ -79,10 +79,11 @@
         </div>
         <div class="campo-senha">
           <label for="acesso-senha">Senha</label>
-          <input id="acesso-senha" type="password" autocomplete="current-password" maxlength="200">
+          <input id="acesso-senha" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="200">
           <button id="ver-senha" type="button" data-acao="ver-senha" aria-pressed="false">Mostrar</button>
         </div>
 
+        <p id="acesso-recado" class="recado" role="status"></p>
         <p id="acesso-erro" class="alerta" role="alert"></p>
         <button id="acesso-enviar" class="botao-verde" type="submit"></button>
       </form>
