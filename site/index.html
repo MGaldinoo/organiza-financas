@@ -176,6 +176,14 @@
           <article id="cartao-conta" class="cartao cartao--verde"></article>
           <article id="cartao-reserva" class="cartao cartao--branco"></article>
 
+          <article id="bloco-parcelas" class="vidro bloco-parcelas" hidden>
+            <header class="titulo">
+              <h2>Compras parceladas</h2>
+              <p id="parcelas-total"></p>
+            </header>
+            <ul id="lista-parcelas" class="compras"></ul>
+          </article>
+
           <article class="vidro bloco-ultimos">
             <h2>Últimos lançamentos</h2>
             <ul id="lista-ultimos" class="lista-larga"></ul>
@@ -230,14 +238,32 @@
       <section id="tela-contas" class="tela" aria-labelledby="titulo-contas" hidden>
         <header class="titulo">
           <h2 id="titulo-contas" class="titulo-grande">Contas do mês</h2>
-          <button class="botao-verde" type="button" data-acao="nova-conta">Nova conta</button>
+          <div class="atalhos">
+            <button type="button" data-acao="nova-compra">Compra parcelada</button>
+            <button class="botao-verde" type="button" data-acao="nova-conta">Nova conta</button>
+          </div>
         </header>
 
-        <div class="vidro">
-          <p id="contas-resumo"></p>
-          <div class="barra"><span id="contas-progresso"></span></div>
-          <p class="suave pequeno">Marcar como paga já cria o gasto do mês.</p>
-          <ul id="lista-contas"></ul>
+        <div class="dupla">
+          <article class="vidro">
+            <p id="contas-resumo"></p>
+            <div class="barra"><span id="contas-progresso"></span></div>
+            <p class="suave pequeno">Marcar como paga já cria o gasto do mês.</p>
+            <ul id="lista-contas"></ul>
+          </article>
+
+          <article class="vidro">
+            <header class="titulo">
+              <h2>Compras parceladas</h2>
+              <p id="compras-total"></p>
+            </header>
+            <ul id="lista-compras" class="compras"></ul>
+            <ul id="compras-legenda" class="legenda">
+              <li class="legenda__paga">Paga</li>
+              <li class="legenda__aberta">Falta pagar</li>
+              <li class="legenda__vencida">Vencida</li>
+            </ul>
+          </article>
         </div>
       </section>
 
@@ -356,6 +382,8 @@
         </label>
       </div>
 
+      <button id="lancamento-parcelar" type="button" data-acao="parcelar-lancamento">Comprei parcelado</button>
+
       <p id="lancamento-erro" class="alerta" role="alert"></p>
 
       <div class="janela__botoes">
@@ -396,6 +424,60 @@
 
       <div class="janela__botoes">
         <button id="conta-excluir" type="button" data-acao="excluir-conta">Excluir</button>
+        <button type="button" data-acao="fechar-janela">Cancelar</button>
+        <button class="botao-verde" type="submit">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
+
+  <!-- ================= JANELA: COMPRA PARCELADA ================= -->
+  <dialog id="janela-compra" aria-labelledby="compra-titulo">
+    <form id="form-compra" novalidate>
+      <h2 id="compra-titulo"></h2>
+
+      <label>
+        O que você comprou
+        <input id="compra-nome" type="text" autocomplete="off" maxlength="100" placeholder="Televisão, Casas Bahia">
+      </label>
+
+      <!-- Total e parcela se calculam um pelo outro -->
+      <div class="campos">
+        <label class="campos__inteiro">
+          Valor total (R$)
+          <input id="compra-total" class="campo-valor" type="text" inputmode="decimal" placeholder="0,00" autocomplete="off">
+        </label>
+        <label>
+          Quantas parcelas
+          <input id="compra-parcelas" type="text" inputmode="numeric" placeholder="10" autocomplete="off">
+        </label>
+        <label>
+          Valor da parcela
+          <input id="compra-valor" type="text" inputmode="decimal" placeholder="0,00" autocomplete="off">
+        </label>
+        <label>
+          Quantas já paguei
+          <input id="compra-pagas" type="text" inputmode="numeric" autocomplete="off">
+        </label>
+        <label>
+          <span id="compra-rotulo-data"></span>
+          <input id="compra-data" type="date">
+        </label>
+        <label>
+          Pagamento
+          <select id="compra-pagamento"></select>
+        </label>
+        <label>
+          Categoria
+          <select id="compra-categoria"></select>
+        </label>
+      </div>
+
+      <p id="compra-resumo" class="recado" role="status"></p>
+      <p id="compra-erro" class="alerta" role="alert"></p>
+
+      <div class="janela__botoes">
+        <button id="compra-excluir" type="button" data-acao="excluir-compra">Excluir</button>
         <button type="button" data-acao="fechar-janela">Cancelar</button>
         <button class="botao-verde" type="submit">Salvar</button>
       </div>

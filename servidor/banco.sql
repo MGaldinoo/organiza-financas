@@ -30,7 +30,7 @@ CREATE TABLE IF NOT EXISTS tentativas (
 );
 CREATE INDEX IF NOT EXISTS tentativas_chave ON tentativas (chave, quando);
 
--- Contas que vencem todo mês
+-- Contas que vencem todo mês e compras parceladas
 CREATE TABLE IF NOT EXISTS contas (
   dono        text NOT NULL,
   id          text NOT NULL,
@@ -51,7 +51,7 @@ CREATE TABLE IF NOT EXISTS lancamentos (
   data        date NOT NULL,
   categoria   text NOT NULL,
   pagamento   text NOT NULL,
-  conta_id    text,                                -- preenchido quando pagou uma conta fixa
+  conta_id    text,                                -- preenchido quando pagou uma conta ou parcela
   criado_em   timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (dono, id)
 );
@@ -61,3 +61,11 @@ CREATE TABLE IF NOT EXISTS ajustes (
   dono        text PRIMARY KEY,
   valores     jsonb NOT NULL
 );
+
+-- Só as compras parceladas preenchem estas colunas. Nelas, "valor" é o da parcela.
+ALTER TABLE contas ADD COLUMN IF NOT EXISTS total bigint;        -- preço da compra
+ALTER TABLE contas ADD COLUMN IF NOT EXISTS parcelas integer;    -- em quantas vezes
+ALTER TABLE contas ADD COLUMN IF NOT EXISTS inicio text;         -- mês da 1ª parcela: 2027-01
+ALTER TABLE contas ADD COLUMN IF NOT EXISTS ja_pagas integer;    -- pagas antes do cadastro
+ALTER TABLE contas ADD COLUMN IF NOT EXISTS pagamento text;
+ALTER TABLE lancamentos ADD COLUMN IF NOT EXISTS parcela integer; -- qual parcela este gasto pagou

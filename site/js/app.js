@@ -7,11 +7,14 @@
 // ============================================================
 
 import {
-  CATEGORIAS, CATEGORIAS_DE_ENTRADA, criarId, elemento, emReais, hoje, lerDinheiro,
-  mesDeHoje, montarOpcoes, PAGAMENTOS, semCifrao, somarMeses, TELAS,
+  CATEGORIAS, CATEGORIAS_DE_ENTRADA, criarId, diaDaData, elemento, emReais, hoje, lerDinheiro,
+  mesDeHoje, montarOpcoes, nomeDoMes, PAGAMENTOS, semCifrao, somarMeses, TELAS,
 } from './apoio.js';
-import { lerFrase } from './frase.js';
-import { desenharLancamentos, desenharReserva, desenharTudo, estado, pagamentoDaConta, vencimento } from './telas.js';
+import { lerCompraParcelada, lerFrase } from './frase.js';
+import { dividir, ehParcelada, mesDaParcela, situacaoDaCompra, valorDaParcela } from './parcelas.js';
+import {
+  contasDoMes, desenharLancamentos, desenharReserva, desenharTudo, estado, pagamentoDaConta, vencimento,
+} from './telas.js';
 
 
 /* 1. CONVERSA COM O SERVIDOR */
@@ -239,6 +242,11 @@ function ajustarCategorias(categoria) {
   if (categoria && !mexeNaReserva(tipo)) elemento('lancamento-categoria').value = categoria;
 }
 
+// Só um gasto novo pode virar compra parcelada
+function mostrarParcelar() {
+  elemento('lancamento-parcelar').hidden = Boolean(idEmEdicao) || tipoEscolhido() !== 'gasto';
+}
+
 // Serve para criar, para editar e para conferir um comprovante compartilhado
 function abrirLancamento(item = {}) {
   const editando = Boolean(acharLancamento(item.id));
@@ -252,6 +260,7 @@ function abrirLancamento(item = {}) {
   elemento('lancamento-pagamento').value = item.pagamento || PAGAMENTOS[0];
   elemento('lancamento-data').value = item.data || hoje();
   elemento('lancamento-excluir').hidden = !editando;
+  mostrarParcelar();
   elemento('lancamento-erro').textContent = '';
 
   elemento('janela-lancamento').showModal();
@@ -320,8 +329,139 @@ function salvarConta(evento) {
   alterar(idEmEdicao ? 'Conta atualizada' : `${nome} cadastrada`, { acao: 'salvar-conta', item });
 }
 
+// --- Compra parcelada ---
+
+// Quem manda na conta: o último dos dois campos em que a pessoa mexeu
+let valorDigitado = 'total';
+let dataOriginal = '';
+
+const lerInteiro = (id) => Number(elemento(id).value.trim() || NaN);
+
+// O próximo dia 5, por exemplo. Sem dia, vale o mesmo dia de hoje no mês que vem.
+function proximoVencimento(dia) {
+  const seguinte = somarMeses(mesDeHoje(), 1);
+  if (!dia || dia > 31) return vencimento({ dia: diaDaData(hoje()) }, seguinte);
+  const nesteMes = vencimento({ dia }, mesDeHoje());
+  return nesteMes > hoje() ? nesteMes : vencimento({ dia }, seguinte);
+}
+
+// Serve para criar e para editar. A data é sempre a da primeira parcela que não foi
+// paga antes do cadastro.
+function abrirCompra(compra = {}) {
+  const editando = Boolean(acharConta(compra.id));
+  idEmEdicao = editando ? compra.id : null;
+  valorDigitado = 'total';
+  dataOriginal = editando ? dataDaCompra(compra, compra.jaPagas) : '';
+
+  elemento('compra-titulo').textContent = editando ? 'Editar compra' : 'Compra parcelada';
+  elemento('compra-nome').value = compra.nome || '';
+  elemento('compra-total').value = compra.total ? semCifrao(compra.total) : '';
+  elemento('compra-parcelas').value = compra.parcelas || '';
+  elemento('compra-pagas').value = compra.jaPagas || 0;
+  elemento('compra-data').value = dataOriginal || proximoVencimento(compra.dia);
+  elemento('compra-pagamento').value = compra.pagamento || 'Crédito';
+  elemento('compra-categoria').value = compra.categoria || 'Outros';
+  elemento('compra-excluir').hidden = !editando;
+  elemento('compra-erro').textContent = '';
+  calcularCompra();
+
+  elemento('janela-compra').showModal();
+  if (!compra.nome) elemento('compra-nome').focus();
+  else if (!compra.total) elemento('compra-total').focus();
+}
+
+const dataDaCompra = (compra, jaPagas) => vencimento(compra, mesDaParcela(compra, jaPagas + 1));
+
+function lerFormularioDaCompra() {
+  const parcelas = lerInteiro('compra-parcelas');
+  const jaPagas = lerInteiro('compra-pagas');
+  const digitado = lerDinheiro(elemento(`compra-${valorDigitado}`).value);
+  const certo = Number.isInteger(parcelas) && parcelas >= 2 && parcelas <= 420;
+  const total = valorDigitado === 'total' || !certo ? digitado : digitado * parcelas;
+  return { parcelas: certo ? parcelas : 0, jaPagas, total, valor: certo ? dividir(total, parcelas) : 0 };
+}
+
+// Preenche o campo que a pessoa não digitou e mostra como a compra vai ficar
+function calcularCompra() {
+  const { parcelas, jaPagas, total, valor } = lerFormularioDaCompra();
+  const data = elemento('compra-data').value;
+  const pagas = Number.isInteger(jaPagas) && jaPagas >= 0 ? jaPagas : 0;
+
+  if (parcelas && valorDigitado === 'total') elemento('compra-valor').value = valor ? semCifrao(valor) : '';
+  if (parcelas && valorDigitado === 'valor') elemento('compra-total').value = total ? semCifrao(total) : '';
+  elemento('compra-rotulo-data').textContent = `Vencimento da ${Math.min(pagas + 1, parcelas || Infinity)}ª`;
+
+  let resumo = '';
+  if (valor && data && pagas < parcelas) {
+    const faltam = parcelas - pagas;
+    const ultimo = somarMeses(data.slice(0, 7), faltam - 1);
+    resumo = `Faltam ${faltam} de ${parcelas}. Termina em ${nomeDoMes(ultimo)} de ${ultimo.slice(0, 4)}.`;
+  }
+  elemento('compra-resumo').textContent = resumo;
+}
+
+// Ao editar, mudar "quantas já paguei" leva a data junto, para o calendário não andar
+function acompanharPagas() {
+  const compra = acharConta(idEmEdicao);
+  const jaPagas = lerInteiro('compra-pagas');
+  if (compra && jaPagas >= 0 && jaPagas < compra.parcelas && elemento('compra-data').value === dataOriginal) {
+    dataOriginal = dataDaCompra(compra, jaPagas);
+    elemento('compra-data').value = dataOriginal;
+  }
+  calcularCompra();
+}
+
+function conferirCompra(compra, data) {
+  if (!compra.nome) return 'Diga o que você comprou.';
+  if (!compra.parcelas) return 'Digite a quantidade de parcelas, de 2 a 420.';
+  if (!compra.valor) return 'Digite o valor total ou o da parcela.';
+  if (!Number.isInteger(compra.jaPagas) || compra.jaPagas < 0 || compra.jaPagas > compra.parcelas) return 'Confira quantas você já pagou.';
+  if (!data) return 'Escolha a data do vencimento.';
+
+  const marcadas = estado.dados.lancamentos.filter((item) => item.contaId === compra.id).map((item) => item.parcela);
+  if (Math.max(0, ...marcadas) > compra.parcelas) return `Você já marcou a ${Math.max(...marcadas)}ª parcela como paga.`;
+  return '';
+}
+
+function salvarCompra(evento) {
+  evento.preventDefault();
+
+  const { parcelas, jaPagas, total, valor } = lerFormularioDaCompra();
+  const data = elemento('compra-data').value;
+  const anterior = acharConta(idEmEdicao);
+  const item = {
+    id: idEmEdicao || criarId(),
+    nome: elemento('compra-nome').value.trim(),
+    valor,
+    total,
+    parcelas,
+    jaPagas,
+    // Quem vence dia 31 continua no 31, mesmo que a data mostrada seja 28 de fevereiro
+    dia: anterior && data === dataOriginal ? anterior.dia : diaDaData(data),
+    categoria: elemento('compra-categoria').value,
+    pagamento: elemento('compra-pagamento').value,
+  };
+
+  const erro = conferirCompra(item, data);
+  if (erro) {
+    elemento('compra-erro').textContent = erro;
+    return;
+  }
+
+  item.inicio = somarMeses(data.slice(0, 7), -jaPagas);
+  elemento('janela-compra').close();
+  alterar(idEmEdicao ? 'Compra atualizada' : `${item.nome} em ${parcelas}x de ${emReais(valor)}`, { acao: 'salvar-conta', item });
+}
+
 function salvarFrase(evento) {
   evento.preventDefault();
+
+  const compra = lerCompraParcelada(elemento('frase').value);
+  if (compra) {
+    elemento('frase').value = '';
+    abrirCompra(compra);
+    return;
+  }
 
   const item = lerFrase(elemento('frase').value);
   if (!item) {
@@ -336,15 +476,25 @@ function salvarFrase(evento) {
 
 // Pagar cria o gasto do mês. Tocar de novo desfaz o pagamento.
 function alternarPagamento(id) {
-  const conta = acharConta(id);
+  const conta = contasDoMes(estado.mes).find((existente) => existente.id === id);
   const pagamento = pagamentoDaConta(conta, estado.mes);
 
+  if (pagamento && !pagamento.id) {
+    mostrarAviso('Essa parcela já estava paga no cadastro. Toque no nome para mudar.');
+    return;
+  }
   if (pagamento) {
     alterar(`${conta.nome} voltou para em aberto`, { acao: 'excluir-lancamento', id: pagamento.id });
     return;
   }
 
-  alterar(`${conta.nome} paga`, {
+  if (conta.numero) pagarParcela(acharConta(id), conta.numero);
+  else registrarPagamento(`${conta.nome} paga`, conta, estado.mes);
+}
+
+// Pago no próprio mês, vale a data de hoje. Nos outros, a do vencimento.
+function registrarPagamento(mensagem, conta, mes, dadosDaParcela) {
+  alterar(mensagem, {
     acao: 'salvar-lancamento',
     item: {
       id: criarId(),
@@ -353,9 +503,22 @@ function alternarPagamento(id) {
       valor: conta.valor,
       categoria: conta.categoria,
       pagamento: 'Pix',
-      data: estado.mes === mesDeHoje() ? hoje() : vencimento(conta, estado.mes),
+      data: mes === mesDeHoje() ? hoje() : vencimento(conta, mes),
       contaId: conta.id,
+      ...dadosDaParcela,
     },
+  });
+}
+
+function pagarParcela(compra, numero) {
+  const faltam = situacaoDaCompra(compra, estado.dados.lancamentos).faltam - 1;
+  const recado = faltam ? `Faltam ${faltam} de ${compra.parcelas}`.replace(/^Faltam 1 /, 'Falta 1 ') : 'Compra quitada!';
+
+  registrarPagamento(`${numero}ª parcela paga. ${recado}`, compra, mesDaParcela(compra, numero), {
+    nome: `${compra.nome} (${numero}/${compra.parcelas})`,
+    valor: valorDaParcela(compra, numero),
+    pagamento: compra.pagamento,
+    parcela: numero,
   });
 }
 
@@ -414,7 +577,35 @@ const ACOES = {
 
   'nova-conta': () => abrirConta(null),
 
-  'editar-conta': (botao) => abrirConta(acharConta(botao.dataset.id)),
+  'editar-conta': (botao) => {
+    const conta = acharConta(botao.dataset.id);
+    if (ehParcelada(conta)) abrirCompra(conta);
+    else abrirConta(conta);
+  },
+
+  'nova-compra': () => abrirCompra(),
+
+  // Leva o que já foi digitado em Novo lançamento para a janela de compra
+  'parcelar-lancamento': () => {
+    const pagamento = elemento('lancamento-pagamento').value;
+    elemento('janela-lancamento').close();
+    abrirCompra({
+      nome: elemento('lancamento-nome').value.trim(),
+      total: lerDinheiro(elemento('lancamento-valor').value),
+      categoria: elemento('lancamento-categoria').value,
+      pagamento: pagamento === PAGAMENTOS[0] ? 'Crédito' : pagamento,
+    });
+  },
+
+  'excluir-compra': () => {
+    elemento('janela-compra').close();
+    alterar('Compra excluída', { acao: 'excluir-conta', id: idEmEdicao });
+  },
+
+  'pagar-parcela': (botao) => {
+    const compra = acharConta(botao.dataset.id);
+    pagarParcela(compra, situacaoDaCompra(compra, estado.dados.lancamentos).proxima);
+  },
 
   'excluir-conta': () => {
     elemento('janela-conta').close();
@@ -467,9 +658,23 @@ elemento('form-acesso').addEventListener('submit', enviarAcesso);
 elemento('form-frase').addEventListener('submit', salvarFrase);
 elemento('form-lancamento').addEventListener('submit', salvarLancamento);
 elemento('form-conta').addEventListener('submit', salvarConta);
+elemento('form-compra').addEventListener('submit', salvarCompra);
+
+for (const campo of ['total', 'valor']) {
+  elemento(`compra-${campo}`).addEventListener('input', () => {
+    valorDigitado = campo;
+    calcularCompra();
+  });
+}
+elemento('compra-parcelas').addEventListener('input', calcularCompra);
+elemento('compra-data').addEventListener('input', calcularCompra);
+elemento('compra-pagas').addEventListener('input', acompanharPagas);
 
 for (const opcao of document.querySelectorAll('input[name="tipo"]')) {
-  opcao.addEventListener('change', () => ajustarCategorias());
+  opcao.addEventListener('change', () => {
+    ajustarCategorias();
+    mostrarParcelar();
+  });
 }
 
 for (const filtro of ['busca', 'categoria', 'pagamento']) {
@@ -489,6 +694,8 @@ function preencherListas() {
   elemento('filtro-pagamento').innerHTML = montarOpcoes(PAGAMENTOS, 'Todos');
   elemento('lancamento-pagamento').innerHTML = montarOpcoes(PAGAMENTOS);
   elemento('conta-categoria').innerHTML = montarOpcoes(CATEGORIAS);
+  elemento('compra-categoria').innerHTML = montarOpcoes(CATEGORIAS);
+  elemento('compra-pagamento').innerHTML = montarOpcoes(PAGAMENTOS);
 }
 
 // O endereço decide a tela: #contas abre Contas

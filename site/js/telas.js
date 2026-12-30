@@ -4,6 +4,7 @@ import {
   dataPorExtenso, diaDaData, diasNoMes, doisDigitos, elemento, emReais, hoje, ICONES, limparTexto,
   mesCurto, mesDeHoje, nomeDoMes, numeroGrande, resumido, somar, somarMeses, TELAS, textoParaData,
 } from './apoio.js';
+import { ehParcelada, mesDaParcela, parcelaDoMes, situacaoDaCompra, valorDaParcela } from './parcelas.js';
 
 // O que está na tela agora. O app.js muda estes valores e manda desenhar.
 export const estado = {
@@ -21,12 +22,30 @@ const lancamentosDoMes = (mes, tipo) =>
 const totalDoMes = (mes, tipo) => somar(lancamentosDoMes(mes, tipo));
 
 // Do mais novo para o mais antigo. No mesmo dia, o último anotado vem antes.
+const diaEMes = (data) => `${diaDaData(data)} ${mesCurto(data.slice(0, 7))}`;
+
 const maisRecentesPrimeiro = (itens) => [...itens].reverse().sort((a, b) => b.data.localeCompare(a.data));
 
-const contasPorVencimento = () => [...estado.dados.contas].sort((a, b) => a.dia - b.dia);
+// As contas fixas valem em todos os meses. As compras, só enquanto houver parcela.
+// Nas compras, "numero" diz qual parcela é e o valor é o daquela parcela.
+export const contasDoMes = (mes) => estado.dados.contas
+  .map((conta) => {
+    if (!ehParcelada(conta)) return conta;
+    const numero = parcelaDoMes(conta, mes);
+    return { ...conta, numero, valor: valorDaParcela(conta, numero) };
+  })
+  .filter((conta) => conta.numero !== 0)
+  .sort((a, b) => a.dia - b.dia);
 
-export const pagamentoDaConta = (conta, mes) =>
-  estado.dados.lancamentos.find((item) => item.contaId === conta.id && item.data.startsWith(mes));
+// Parcela paga antes do cadastro não tem lançamento, por isso vem sem data
+export function pagamentoDaConta(conta, mes) {
+  const pagamentos = estado.dados.lancamentos.filter((item) => item.contaId === conta.id);
+  if (!conta.numero) return pagamentos.find((item) => item.data.startsWith(mes));
+  if (conta.numero <= conta.jaPagas) return { data: '' };
+  return pagamentos.find((item) => item.parcela === conta.numero);
+}
+
+const situacao = (compra) => situacaoDaCompra(compra, estado.dados.lancamentos);
 
 // Conta que vence dia 31 cai no último dia dos meses mais curtos
 export const vencimento = (conta, mes) => `${mes}-${doisDigitos(Math.min(conta.dia, diasNoMes(mes)))}`;
@@ -55,6 +74,56 @@ const porcentagem = (parte, todo) => (todo ? Math.max(0, Math.min(100, (parte / 
 function montarIcone(item) {
   const desenho = item.tipo === 'entrada' ? ICONES.Entrada : ICONES[item.categoria] || ICONES.Outros;
   return `<span class="icone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${desenho}"/></svg></span>`;
+}
+
+// A contagem regressiva: 10 de 10, 9 de 10, 8 de 10...
+const contagem = (faltam, parcelas) => `${faltam === 1 ? 'Falta' : 'Faltam'} ${faltam} de ${parcelas}`;
+
+// Um risquinho por parcela, nas cores da legenda: branco paga, verde falta, rosa vencida
+function montarRisquinhos(compra, abertas) {
+  if (compra.parcelas > 60) {
+    const pagas = compra.parcelas - abertas.length;
+    return `<div class="barra barra--longa"><span style="width: ${porcentagem(pagas, compra.parcelas)}%"></span></div>`;
+  }
+
+  const riscos = Array.from({ length: compra.parcelas }, (_, posicao) => {
+    const numero = posicao + 1;
+    if (!abertas.includes(numero)) return '<span></span>';
+    const vencida = vencimento(compra, mesDaParcela(compra, numero)) < hoje();
+    return `<span class="${vencida ? 'risquinhos__vencida' : 'risquinhos__aberta'}"></span>`;
+  });
+  return `<div class="risquinhos" aria-hidden="true">${riscos.join('')}</div>`;
+}
+
+function montarCompra(compra) {
+  const { abertas, faltam, proxima, valorQueFalta } = situacao(compra);
+  const id = limparTexto(compra.id);
+  const ultimoMes = mesDaParcela(compra, compra.parcelas);
+  const vence = faltam ? vencimento(compra, mesDaParcela(compra, proxima)) : '';
+  const atrasadas = abertas.filter((numero) => vencimento(compra, mesDaParcela(compra, numero)) < hoje()).length;
+
+  let detalhe = `${compra.parcelas}x de ${emReais(compra.valor)} todo dia ${compra.dia}`;
+  if (atrasadas === 1) detalhe = `${proxima}ª parcela venceu em ${diaEMes(vence)}`;
+  else if (atrasadas) detalhe = `${atrasadas} parcelas atrasadas`;
+
+  const adiantando = vence.slice(0, 7) > mesDeHoje();
+  const rodape = faltam ? `
+      <div class="compra__pe">
+        <p>${emReais(valorQueFalta)} <small>até ${mesCurto(ultimoMes)} de ${ultimoMes.slice(0, 4)}</small></p>
+        <button class="${adiantando ? '' : 'botao-verde'}" type="button" data-acao="pagar-parcela" data-id="${id}">
+          ${adiantando ? 'Adiantar' : 'Pagar'} ${proxima}ª
+        </button>
+      </div>` : '';
+
+  return `
+    <li class="compra ${faltam ? '' : 'compra--quitada'}">
+      <button class="compra__nome" type="button" data-acao="editar-conta" data-id="${id}">
+        ${limparTexto(compra.nome)}
+        <small class="${atrasadas ? 'alerta' : ''}">${detalhe}</small>
+      </button>
+      <strong class="selo ${atrasadas ? 'selo--alerta' : ''}">${faltam ? contagem(faltam, compra.parcelas) : '✓ Quitada'}</strong>
+      ${montarRisquinhos(compra, abertas)}${rodape}
+    </li>`;
 }
 
 // Uma linha de lançamento. O detalhe é o texto pequeno embaixo do nome.
@@ -110,11 +179,12 @@ function desenharTopo() {
 
 function desenharResumo() {
   const { mes, dados } = estado;
+  const contas = contasDoMes(mes);
   const entrou = totalDoMes(mes, 'entrada');
   const saiu = totalDoMes(mes, 'gasto');
   const guardado = totalDoMes(mes, 'guardar') - totalDoMes(mes, 'retirar');
   const livre = entrou - saiu - guardado;
-  const faltaPagar = somar(dados.contas.filter((conta) => !pagamentoDaConta(conta, mes)));
+  const faltaPagar = somar(contas.filter((conta) => !pagamentoDaConta(conta, mes)));
   const gasto = entrou ? Math.round((saiu / entrou) * 100) : 0;
   const voltaInteira = 2 * Math.PI * 46;
 
@@ -160,12 +230,13 @@ function desenharCategorias() {
 function desenharCalendario() {
   const { mes } = estado;
   const semana = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D']; // começa na segunda
+  const doMes = contasDoMes(mes);
   const espacos = (textoParaData(mes).getDay() + 6) % 7;
   const dias = [];
 
   for (let dia = 1; dia <= diasNoMes(mes); dia++) {
     const data = `${mes}-${doisDigitos(dia)}`;
-    const contas = estado.dados.contas.filter((conta) => vencimento(conta, mes) === data);
+    const contas = doMes.filter((conta) => vencimento(conta, mes) === data);
     const abertas = contas.filter((conta) => !pagamentoDaConta(conta, mes));
 
     let classe = data === hoje() ? 'calendario__hoje' : '';
@@ -186,13 +257,14 @@ function desenharCalendario() {
 // O cartão verde mostra a conta mais urgente
 function desenharProximaConta() {
   const { mes, dados } = estado;
-  const proxima = contasPorVencimento().find((conta) => !pagamentoDaConta(conta, mes));
+  const proxima = contasDoMes(mes).find((conta) => !pagamentoDaConta(conta, mes));
 
   if (proxima) {
     elemento('cartao-conta').innerHTML = `
       <div>
         <h2>${limparTexto(proxima.nome)}</h2>
         <p>${textoDoVencimento(proxima)}</p>
+        ${proxima.numero ? `<p><strong>${contagem(situacao(proxima).faltam, proxima.parcelas)} parcelas</strong></p>` : ''}
       </div>
       <div class="cartao__pe">
         <p class="numero">${numeroGrande(proxima.valor)}</p>
@@ -229,13 +301,25 @@ function desenharCartaoDaReserva() {
     </div>`;
 }
 
+// Só aparece quando há compra com parcela em aberto. As que terminam antes vêm primeiro.
+function desenharParcelasDoInicio() {
+  const compras = comprasPorTermino().filter((compra) => situacao(compra).faltam);
+  elemento('bloco-parcelas').hidden = !compras.length;
+  elemento('parcelas-total').textContent = textoDoTotal(compras);
+  elemento('lista-parcelas').innerHTML = compras.map(montarCompra).join('');
+}
+
+const comprasPorTermino = () => estado.dados.contas
+  .filter(ehParcelada)
+  .sort((a, b) => mesDaParcela(a, a.parcelas).localeCompare(mesDaParcela(b, b.parcelas)));
+
+const textoDoTotal = (compras) =>
+  `Falta pagar ${emReais(compras.reduce((total, compra) => total + situacao(compra).valorQueFalta, 0))}`;
+
 function desenharUltimos() {
   elemento('lista-ultimos').innerHTML = maisRecentesPrimeiro(lancamentosDoMes(estado.mes))
     .slice(0, 6)
-    .map((item) => {
-      const data = `${diaDaData(item.data)} ${mesCurto(item.data.slice(0, 7))}`;
-      return montarLancamento(item, `${item.pagamento}, ${data}`);
-    })
+    .map((item) => montarLancamento(item, `${item.pagamento}, ${diaEMes(item.data)}`))
     .join('') || mensagemVazia('Nada anotado neste mês ainda.');
 }
 
@@ -339,7 +423,7 @@ export function desenharLancamentos() {
 // --- Tela Contas ---
 
 function desenharContas() {
-  const contas = contasPorVencimento();
+  const contas = contasDoMes(estado.mes);
   const total = somar(contas);
   const pago = somar(contas.filter((conta) => pagamentoDaConta(conta, estado.mes)));
 
@@ -349,7 +433,8 @@ function desenharContas() {
   elemento('lista-contas').innerHTML = contas
     .map((conta) => {
       const pagamento = pagamentoDaConta(conta, estado.mes);
-      const situacao = pagamento ? `Paga dia ${diaDaData(pagamento.data)}` : textoDoVencimento(conta);
+      const quando = pagamento ? textoDoPagamento(pagamento) : textoDoVencimento(conta);
+      const parcela = conta.numero ? `Parcela ${conta.numero} de ${conta.parcelas}. ` : '';
       const classe = !pagamento && estaVencida(conta) ? 'alerta' : '';
       const id = limparTexto(conta.id);
       const nome = limparTexto(conta.nome);
@@ -360,12 +445,31 @@ function desenharContas() {
             aria-pressed="${Boolean(pagamento)}" aria-label="${nome} paga">${pagamento ? '✓' : ''}</button>
           <button class="conta__editar" type="button" data-acao="editar-conta" data-id="${id}">
             ${nome}
-            <small class="${classe}">${situacao}</small>
+            <small class="${classe}">${parcela}${quando}</small>
           </button>
           <span class="valor">${emReais(conta.valor)}</span>
         </li>`;
     })
     .join('') || '<li class="suave" style="margin-top: 14px">Cadastre aluguel, luz, internet e o que mais vence todo mês.</li>';
+
+  desenharCompras();
+}
+
+function textoDoPagamento({ data }) {
+  if (!data) return 'Já estava paga';
+  return data.startsWith(estado.mes) ? `Paga dia ${diaDaData(data)}` : `Paga em ${diaEMes(data)}`;
+}
+
+// As quitadas vão para o fim da lista
+function desenharCompras() {
+  const compras = comprasPorTermino();
+  const abertas = compras.filter((compra) => situacao(compra).faltam);
+  const quitadas = compras.filter((compra) => !situacao(compra).faltam);
+
+  elemento('compras-total').textContent = abertas.length ? textoDoTotal(abertas) : '';
+  elemento('compras-legenda').hidden = !abertas.length;
+  elemento('lista-compras').innerHTML = [...abertas, ...quitadas].map(montarCompra).join('')
+    || '<li class="suave">Comprou algo em várias vezes? Cadastre aqui e veja quantas parcelas faltam.</li>';
 }
 
 
@@ -419,6 +523,7 @@ export function desenharTudo() {
   desenharCalendario();
   desenharProximaConta();
   desenharCartaoDaReserva();
+  desenharParcelasDoInicio();
   desenharUltimos();
   desenharCartaoPj();
   desenharGrafico();

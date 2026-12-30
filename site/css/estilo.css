@@ -986,6 +986,10 @@ li:first-child > .categoria .barra span {
     grid-row: 1 / span 2;
   }
 
+  .grade > .bloco-parcelas {
+    grid-column: 1 / -1;
+  }
+
   .grade > .bloco-ultimos {
     grid-column: 1 / span 2;
   }
@@ -1075,6 +1079,110 @@ li:first-child > .categoria .barra span {
 
 .conta small.alerta {
   color: var(--alerta);
+}
+
+
+/* Compras parceladas: na tela Contas e, resumidas, no Início */
+.compras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: 22px 32px;
+}
+
+.compras + .legenda {
+  margin-top: 20px;
+}
+
+.compra {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
+  align-items: center;
+  gap: 12px;
+}
+
+.compra__nome {
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  text-align: left;
+}
+
+.compra small {
+  color: var(--suave);
+  font-size: 14px;
+}
+
+.compra__nome small {
+  display: block;
+}
+
+.compra small.alerta {
+  color: var(--alerta);
+}
+
+/* A contagem regressiva */
+.selo {
+  padding: 5px 12px;
+  border-radius: 99px;
+  background: var(--verde);
+  color: var(--tinta);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.selo--alerta {
+  background: var(--alerta);
+}
+
+.compra--quitada .selo {
+  background: var(--branco);
+}
+
+.risquinhos,
+#tela-contas .compra .barra,
+.compra .barra {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.risquinhos {
+  display: flex;
+  gap: clamp(1px, 0.8%, 4px);
+}
+
+.risquinhos span {
+  flex: 1;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--branco);
+  transition: background-color 0.4s;
+}
+
+.risquinhos .risquinhos__aberta,
+.barra--longa {
+  background: var(--verde);
+}
+
+.risquinhos .risquinhos__vencida {
+  background: var(--alerta);
+}
+
+.barra--longa span {
+  background: var(--branco);
+}
+
+.compra__pe {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.compra__pe button {
+  flex: none;
 }
 
 
@@ -1511,6 +1619,21 @@ dialog::backdrop {
 dialog form {
   display: grid;
   gap: 16px;
+}
+
+/* Campo que ocupa a linha inteira */
+.campos__inteiro {
+  grid-column: 1 / -1;
+}
+
+/* Em tela estreita, a data inteira precisa caber em meia linha */
+#compra-data {
+  padding-inline: 10px 6px;
+  font-size: 15px;
+}
+
+#lancamento-parcelar {
+  justify-self: start;
 }
 
 dialog h2 {

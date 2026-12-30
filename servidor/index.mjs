@@ -16,6 +16,7 @@ const ARQUIVOS = {
   '/css/estilo.css': ['css/estilo.css', 'text/css; charset=utf-8'],
   '/js/apoio.js': ['js/apoio.js', 'text/javascript; charset=utf-8'],
   '/js/frase.js': ['js/frase.js', 'text/javascript; charset=utf-8'],
+  '/js/parcelas.js': ['js/parcelas.js', 'text/javascript; charset=utf-8'],
   '/js/telas.js': ['js/telas.js', 'text/javascript; charset=utf-8'],
   '/js/app.js': ['js/app.js', 'text/javascript; charset=utf-8'],
   '/sw.js': ['sw.js', 'text/javascript; charset=utf-8'],

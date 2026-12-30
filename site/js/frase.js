@@ -4,6 +4,7 @@
 // de um comprovante compartilhado. É a mesma leitura que o WhatsApp vai usar.
 
 import { criarId, hoje, lerDinheiro } from './apoio.js';
+import { dividir } from './parcelas.js';
 
 // Palavras que denunciam a categoria. A primeira que combinar vence.
 const PISTAS_DE_CATEGORIA = [
@@ -85,5 +86,46 @@ export function lerFrase(frase) {
     categoria: descobrirCategoria(minuscula, tipo),
     pagamento: descobrirPagamento(minuscula),
     data: hoje(),
+  };
+}
+
+// --- Compra parcelada: "televisão 2300 em 10x dia 5" ---
+
+// Aceita "10x", "10 vezes" e "10 parcelas". Em "2x lanche 30" o x só conta lanches.
+const VEZES = /(?:\b(?:parcelad[oa]|dividid[oa])\s+)?(?:\bem\s+)?\b(\d{1,3})\s*(?:vezes|parcelas?|x(?![\p{L}\d-])(?!\s+(?!(?:de|no|na|sem|com|dia|vence|cart|cr[eé]d|r\$))\p{L}))/iu;
+const DIA_DO_VENCIMENTO = /\b(?:(?:com\s+)?vencimento|vence(?:ndo)?|todo|sempre)?\s*(?:no\s+)?dia\s+(\d{1,2})\b(?:\s+de\s+cada\s+m[eê]s)?/i;
+
+export function lerCompraParcelada(frase) {
+  const vezes = frase.match(VEZES);
+  const parcelas = vezes ? Number(vezes[1]) : 0;
+  if (parcelas < 2 || frase.includes('\n')) return null;
+
+  // O número colado nas vezes é o da parcela: "10x de 230"
+  const depois = frase.slice(vezes.index + vezes[0].length);
+  const daParcela = depois.match(/^\s*(?:de\s+)?(?:r\$\s*)?(\d[\d.,]*)/i);
+  const dia = frase.match(DIA_DO_VENCIMENTO);
+
+  const resto = (frase.slice(0, vezes.index) + ' ' + (daParcela ? depois.slice(daParcela[0].length) : depois))
+    .replace(DIA_DO_VENCIMENTO, ' ')
+    .replace(/\b(?:sem|com)\s+juros\b|\breais\b|\b(?:(?:no|pelo)\s+)?valor(?:\s+total)?\s+de\b/gi, ' ');
+  const doTotal = resto.match(/r\$\s*\d[\d.,]*/i) || resto.match(/\d[\d.,]*(?!.*\d)/);
+
+  const valor = daParcela ? lerDinheiro(daParcela[1]) : 0;
+  let total = doTotal ? lerDinheiro(doTotal[0]) : 0;
+  // Com juros, o que vale é a parcela vezes a quantidade
+  if (valor && dividir(total, parcelas) !== valor) total = valor * parcelas;
+
+  const minuscula = frase.toLowerCase();
+  const nome = descobrirNome(resto, doTotal ? doTotal[0] : '', 'gasto');
+  let pagamento = descobrirPagamento(minuscula);
+  if (pagamento === 'Pix' && !/\bpix\b/.test(minuscula)) pagamento = /carn[eê]/.test(minuscula) ? 'Boleto' : 'Crédito';
+
+  return {
+    nome: nome === 'Gasto' ? '' : nome,
+    total,
+    parcelas,
+    dia: dia ? Number(dia[1]) : 0,
+    categoria: descobrirCategoria(minuscula, 'gasto'),
+    pagamento,
   };
 }
