@@ -7,13 +7,13 @@
 // ============================================================
 
 import {
-  CATEGORIAS, CATEGORIAS_DE_ENTRADA, criarId, diaDaData, elemento, emReais, hoje, lerDinheiro,
+  criarId, diaDaData, elemento, emReais, hoje, lerDinheiro,
   mesDeHoje, montarOpcoes, nomeDoMes, PAGAMENTOS, semCifrao, somarMeses, TELAS,
 } from './apoio.js';
-import { lerCompraParcelada, lerFrase } from './frase.js';
-import { dividir, ehParcelada, mesDaParcela, situacaoDaCompra, valorDaParcela } from './parcelas.js';
+import { descobrirCategoria, lerCompraParcelada, lerFrase } from './frase.js';
+import { dividir, ehParcelada, mesDaParcela, situacaoDaCompra, temPrazo, valorDaParcela } from './parcelas.js';
 import {
-  contasDoMes, desenharLancamentos, desenharReserva, desenharTudo, estado, pagamentoDaConta, vencimento,
+  categoriasDe, contasDoMes, desenharLancamentos, desenharReserva, desenharTudo, estado, pagamentoDaConta, vencimento,
 } from './telas.js';
 
 
@@ -214,20 +214,30 @@ function inverter({ acao, item, id }) {
   return anterior ? { acao: `salvar-${assunto}`, item: { ...anterior } } : { acao: `excluir-${assunto}`, id: item.id };
 }
 
-async function alterar(mensagem, operacao, { podeDesfazer = true } = {}) {
-  const contraria = inverter(operacao);
-  aplicarNaTela(operacao);
+// Aceita uma mudança ou várias que andam juntas, como cadastrar a conta já paga
+async function alterar(mensagem, mudancas, { podeDesfazer = true } = {}) {
+  const contrarias = [];
+  for (const operacao of [mudancas].flat()) {
+    contrarias.unshift(inverter(operacao));
+    aplicarNaTela(operacao);
+  }
   desenharTudo();
   mostrarAviso(mensagem);
 
+  let enviadas = 0;
   try {
-    await enviar(operacao);
+    for (const operacao of [mudancas].flat()) {
+      await enviar(operacao);
+      enviadas++;
+    }
     if (!podeDesfazer) return;
-    desfazerUltima = contraria;
+    desfazerUltima = contrarias;
     mostrarAviso(mensagem, true);
   } catch (erro) {
-    aplicarNaTela(contraria);
+    contrarias.forEach(aplicarNaTela);
     desenharTudo();
+    // O que já tinha chegado ao banco também volta atrás
+    if (enviadas) contrarias.slice(-enviadas).forEach((operacao) => enviar(operacao).catch(() => {}));
     avisarErro(erro);
   }
 }
@@ -264,13 +274,42 @@ const mexeNaReserva = (tipo) => tipo === 'guardar' || tipo === 'retirar';
 const acharLancamento = (id) => estado.dados.lancamentos.find((item) => item.id === id);
 const acharConta = (id) => estado.dados.contas.find((conta) => conta.id === id);
 
+// --- Categorias: as prontas, as que a pessoa já criou e a opção de criar outra ---
+
+const CRIAR_CATEGORIA = '+ Criar categoria';
+
+function preencherCategorias(id, tipo, escolhida) {
+  const lista = categoriasDe(tipo);
+  if (escolhida && !lista.includes(escolhida)) lista.push(escolhida);
+  elemento(id).innerHTML = montarOpcoes([...lista, CRIAR_CATEGORIA]);
+  if (escolhida) elemento(id).value = escolhida;
+  elemento(`${id}-nova`).value = '';
+  elemento(`${id}-nova`).hidden = true;
+}
+
+function lerCategoria(id) {
+  const escolhida = elemento(id).value;
+  if (escolhida !== CRIAR_CATEGORIA) return escolhida;
+
+  const nova = elemento(`${id}-nova`).value.trim();
+  if (!nova) return 'Outros';
+  const igual = [...elemento(id).options].find((opcao) => opcao.value.toLowerCase() === nova.toLowerCase());
+  return igual ? igual.value : nova[0].toUpperCase() + nova.slice(1);
+}
+
+// Enquanto a pessoa não escolhe, o nome digitado sugere: "conta de luz" vira Energia
+function sugerirCategoria(janela) {
+  const campo = elemento(`${janela}-categoria`);
+  if (idEmEdicao || campo.dataset.escolhida) return;
+  campo.value = descobrirCategoria(elemento(`${janela}-nome`).value.toLowerCase(), 'gasto');
+}
+
 // Cada tipo tem suas categorias. A reserva não precisa de nenhuma.
 function ajustarCategorias(categoria) {
   const tipo = tipoEscolhido();
 
   elemento('grupo-categoria').hidden = mexeNaReserva(tipo);
-  elemento('lancamento-categoria').innerHTML = montarOpcoes(tipo === 'entrada' ? CATEGORIAS_DE_ENTRADA : CATEGORIAS);
-  if (categoria && !mexeNaReserva(tipo)) elemento('lancamento-categoria').value = categoria;
+  if (!mexeNaReserva(tipo)) preencherCategorias('lancamento-categoria', tipo, categoria);
 }
 
 // Só um gasto novo pode virar compra parcelada
@@ -298,19 +337,60 @@ function abrirLancamento(item = {}) {
   if (!item.valor) elemento('lancamento-valor').focus();
 }
 
+// --- Conta: de todo mês ou de uma vez só ---
+
+const vezEscolhida = () => document.querySelector('input[name="vez"]:checked').value;
+
+// A de todo mês pede o dia do vencimento. A de uma vez pede a data, no calendário.
+function ajustarConta() {
+  const avulsa = vezEscolhida() === 'avulsa';
+  elemento('grupo-dia').hidden = avulsa;
+  elemento('grupo-data').hidden = !avulsa;
+  elemento('grupo-paga').hidden = !avulsa || Boolean(idEmEdicao);
+}
+
+// Feira de hoje, em geral, já foi paga. Boleto da semana que vem, não.
+function sugerirPaga() {
+  elemento('conta-paga').checked = elemento('conta-data').value <= hoje();
+}
+
 function abrirConta(conta) {
   idEmEdicao = conta ? conta.id : null;
 
   elemento('conta-titulo').textContent = conta ? 'Editar conta' : 'Nova conta';
+  elemento(conta && temPrazo(conta) ? 'vez-avulsa' : 'vez-mensal').checked = true;
+  elemento('vez-opcao-parcelada').hidden = Boolean(conta);
   elemento('conta-nome').value = conta ? conta.nome : '';
-  elemento('conta-valor').value = conta ? semCifrao(conta.valor) : '';
+  elemento('conta-valor').value = conta ? semCifrao(valorParaEditar(conta)) : '';
   elemento('conta-dia').value = conta ? conta.dia : '';
-  elemento('conta-categoria').value = conta ? conta.categoria : 'Moradia';
+  elemento('conta-data').value = conta ? vencimento(conta, conta.inicio || estado.mes) : hoje();
+  elemento('conta-pagamento').value = conta?.pagamento || PAGAMENTOS[0];
+  preencherCategorias('conta-categoria', 'gasto', conta ? conta.categoria : 'Outros');
+  elemento('conta-categoria').dataset.escolhida = '';
   elemento('conta-excluir').hidden = !conta;
   elemento('conta-erro').textContent = '';
+  sugerirPaga();
+  ajustarConta();
 
   elemento('janela-conta').showModal();
-  elemento('conta-nome').focus();
+  if (!conta) elemento('conta-nome').focus();
+}
+
+// Se a conta já foi paga neste mês, o valor que aparece na lista é o do pagamento
+const pagamentoDoMes = (conta) => {
+  const doMes = contasDoMes(estado.mes).find((existente) => existente.id === conta.id);
+  return doMes && pagamentoDaConta(doMes, estado.mes);
+};
+const valorParaEditar = (conta) => pagamentoDoMes(conta)?.valor || conta.valor;
+
+// Escolheu Parcelada: segue para a janela de compra com o que já foi digitado
+function trocarParaCompra() {
+  elemento('janela-conta').close();
+  abrirCompra({
+    nome: elemento('conta-nome').value.trim(),
+    total: lerDinheiro(elemento('conta-valor').value),
+    categoria: lerCategoria('conta-categoria'),
+  });
 }
 
 function salvarLancamento(evento) {
@@ -326,7 +406,7 @@ function salvarLancamento(evento) {
     return;
   }
 
-  const categoria = mexeNaReserva(tipo) ? 'Reserva' : elemento('lancamento-categoria').value;
+  const categoria = mexeNaReserva(tipo) ? 'Reserva' : lerCategoria('lancamento-categoria');
   const nomePadrao = { guardar: 'Guardado', retirar: 'Retirada' }[tipo] || categoria;
   const nome = elemento('lancamento-nome').value.trim() || nomePadrao;
   const item = {
@@ -350,16 +430,44 @@ function salvarConta(evento) {
 
   const nome = elemento('conta-nome').value.trim();
   const valor = lerDinheiro(elemento('conta-valor').value);
-  const dia = Number(elemento('conta-dia').value);
+  const avulsa = vezEscolhida() === 'avulsa';
+  const data = elemento('conta-data').value;
+  const dia = avulsa ? diaDaData(data) : Number(elemento('conta-dia').value);
 
-  if (!nome || !valor || !Number.isInteger(dia) || dia < 1 || dia > 31) {
-    elemento('conta-erro').textContent = 'Preencha nome, valor e um dia de 1 a 31.';
+  let erro = '';
+  if (!nome) erro = 'Diga o nome da conta.';
+  else if (!valor) erro = 'Digite um valor maior que zero.';
+  else if (avulsa && !data) erro = 'Escolha a data.';
+  else if (!Number.isInteger(dia) || dia < 1 || dia > 31) erro = 'O dia do vencimento vai de 1 a 31.';
+  if (erro) {
+    elemento('conta-erro').textContent = erro;
     return;
   }
 
-  const item = { id: idEmEdicao || criarId(), nome, valor, dia, categoria: elemento('conta-categoria').value };
+  const anterior = acharConta(idEmEdicao);
+  const pagamento = anterior && pagamentoDoMes(anterior);
+  const item = {
+    id: idEmEdicao || criarId(),
+    nome,
+    valor,
+    dia,
+    categoria: lerCategoria('conta-categoria'),
+    pagamento: elemento('conta-pagamento').value,
+    ...(avulsa && { total: valor, parcelas: 1, inicio: data.slice(0, 7), jaPagas: 0 }),
+  };
+
+  const mudancas = [{ acao: 'salvar-conta', item }];
+  if (pagamento) {
+    // O gasto que esta conta gerou no mês acompanha a correção
+    const { categoria, pagamento: forma } = item;
+    mudancas.push({ acao: 'salvar-lancamento', item: { ...pagamento, nome, valor, categoria, pagamento: forma } });
+  } else if (avulsa && !anterior && elemento('conta-paga').checked) {
+    mudancas.push(montarPagamento(item, item.inicio, { data, parcela: 1 }));
+  }
+
   elemento('janela-conta').close();
-  alterar(idEmEdicao ? 'Conta atualizada' : `${nome} cadastrada`, { acao: 'salvar-conta', item });
+  if (avulsa) estado.mes = item.inicio; // mostra o mês em que a conta caiu
+  alterar(idEmEdicao ? 'Conta atualizada' : `${nome} cadastrada`, mudancas);
 }
 
 // --- Compra parcelada ---
@@ -393,7 +501,8 @@ function abrirCompra(compra = {}) {
   elemento('compra-pagas').value = compra.jaPagas || 0;
   elemento('compra-data').value = dataOriginal || proximoVencimento(compra.dia);
   elemento('compra-pagamento').value = compra.pagamento || 'Crédito';
-  elemento('compra-categoria').value = compra.categoria || 'Outros';
+  preencherCategorias('compra-categoria', 'gasto', compra.categoria || 'Outros');
+  elemento('compra-categoria').dataset.escolhida = compra.categoria && compra.categoria !== 'Outros' ? 'sim' : '';
   elemento('compra-excluir').hidden = !editando;
   elemento('compra-erro').textContent = '';
   calcularCompra();
@@ -472,7 +581,7 @@ function salvarCompra(evento) {
     jaPagas,
     // Quem vence dia 31 continua no 31, mesmo que a data mostrada seja 28 de fevereiro
     dia: anterior && data === dataOriginal ? anterior.dia : diaDaData(data),
-    categoria: elemento('compra-categoria').value,
+    categoria: lerCategoria('compra-categoria'),
     pagamento: elemento('compra-pagamento').value,
   };
 
@@ -522,13 +631,13 @@ function alternarPagamento(id) {
     return;
   }
 
-  if (conta.numero) pagarParcela(acharConta(id), conta.numero);
-  else registrarPagamento(`${conta.nome} paga`, conta, estado.mes);
+  if (ehParcelada(conta)) pagarParcela(acharConta(id), conta.numero);
+  else alterar(`${conta.nome} paga`, montarPagamento(conta, estado.mes, conta.numero && { parcela: 1 }));
 }
 
 // Pago no próprio mês, vale a data de hoje. Nos outros, a do vencimento.
-function registrarPagamento(mensagem, conta, mes, dadosDaParcela) {
-  alterar(mensagem, {
+function montarPagamento(conta, mes, outrosDados) {
+  return {
     acao: 'salvar-lancamento',
     item: {
       id: criarId(),
@@ -536,24 +645,24 @@ function registrarPagamento(mensagem, conta, mes, dadosDaParcela) {
       nome: conta.nome,
       valor: conta.valor,
       categoria: conta.categoria,
-      pagamento: 'Pix',
+      pagamento: conta.pagamento || 'Pix',
       data: mes === mesDeHoje() ? hoje() : vencimento(conta, mes),
       contaId: conta.id,
-      ...dadosDaParcela,
+      ...outrosDados,
     },
-  });
+  };
 }
 
 function pagarParcela(compra, numero) {
   const faltam = situacaoDaCompra(compra, estado.dados.lancamentos).faltam - 1;
   const recado = faltam ? `Faltam ${faltam} de ${compra.parcelas}`.replace(/^Faltam 1 /, 'Falta 1 ') : 'Compra quitada!';
 
-  registrarPagamento(`${numero}ª parcela paga. ${recado}`, compra, mesDaParcela(compra, numero), {
+  alterar(`${numero}ª parcela paga. ${recado}`, montarPagamento(compra, mesDaParcela(compra, numero), {
     nome: `${compra.nome} (${numero}/${compra.parcelas})`,
     valor: valorDaParcela(compra, numero),
     pagamento: compra.pagamento,
     parcela: numero,
-  });
+  }));
 }
 
 // --- Campos da tela Reserva, que calculam enquanto a pessoa digita ---
@@ -626,7 +735,7 @@ const ACOES = {
     abrirCompra({
       nome: elemento('lancamento-nome').value.trim(),
       total: lerDinheiro(elemento('lancamento-valor').value),
-      categoria: elemento('lancamento-categoria').value,
+      categoria: lerCategoria('lancamento-categoria'),
       pagamento: pagamento === PAGAMENTOS[0] ? 'Crédito' : pagamento,
     });
   },
@@ -634,6 +743,12 @@ const ACOES = {
   'excluir-compra': () => {
     elemento('janela-compra').close();
     alterar('Compra excluída', { acao: 'excluir-conta', id: idEmEdicao });
+  },
+
+  // A lixeira da lista. O aviso que aparece embaixo permite desfazer.
+  'apagar-conta': (botao) => {
+    const { id, nome } = acharConta(botao.dataset.id);
+    alterar(`${nome} excluída`, { acao: 'excluir-conta', id });
   },
 
   'pagar-parcela': (botao) => {
@@ -713,6 +828,23 @@ for (const campo of ['total', 'valor']) {
   });
 }
 elemento('compra-parcelas').addEventListener('input', calcularCompra);
+
+for (const janela of ['lancamento', 'conta', 'compra']) {
+  const campo = elemento(`${janela}-categoria`);
+  campo.addEventListener('change', () => {
+    const nova = elemento(`${janela}-categoria-nova`);
+    campo.dataset.escolhida = 'sim';
+    nova.hidden = campo.value !== CRIAR_CATEGORIA;
+    if (!nova.hidden) nova.focus();
+  });
+}
+for (const janela of ['conta', 'compra']) {
+  elemento(`${janela}-nome`).addEventListener('input', () => sugerirCategoria(janela));
+}
+elemento('conta-data').addEventListener('input', sugerirPaga);
+for (const opcao of document.querySelectorAll('input[name="vez"]')) {
+  opcao.addEventListener('change', () => (vezEscolhida() === 'parcelada' ? trocarParaCompra() : ajustarConta()));
+}
 elemento('compra-data').addEventListener('input', calcularCompra);
 elemento('compra-pagas').addEventListener('input', acompanharPagas);
 
@@ -736,11 +868,9 @@ for (const campo of camposDeAjuste) {
 /* 6. INÍCIO DE TUDO */
 
 function preencherListas() {
-  elemento('filtro-categoria').innerHTML = montarOpcoes([...CATEGORIAS, ...CATEGORIAS_DE_ENTRADA, 'Reserva'], 'Todas');
   elemento('filtro-pagamento').innerHTML = montarOpcoes(PAGAMENTOS, 'Todos');
   elemento('lancamento-pagamento').innerHTML = montarOpcoes(PAGAMENTOS);
-  elemento('conta-categoria').innerHTML = montarOpcoes(CATEGORIAS);
-  elemento('compra-categoria').innerHTML = montarOpcoes(CATEGORIAS);
+  elemento('conta-pagamento').innerHTML = montarOpcoes(PAGAMENTOS);
   elemento('compra-pagamento').innerHTML = montarOpcoes(PAGAMENTOS);
 }
 
@@ -794,21 +924,32 @@ async function abrirPainel() {
 const estaOcupado = () => !estado.dados || naFila > 0
   || document.querySelector('dialog[open]') || document.activeElement?.matches('[data-ajuste]');
 
-document.addEventListener('visibilitychange', async () => {
+async function sincronizar() {
   if (document.hidden || estaOcupado()) return;
   desenharTudo();
   if (Date.now() - ultimaBusca < 30_000) return;
+  ultimaBusca = Date.now();
 
   try {
     const dados = await pedir('dados');
     if (estaOcupado()) return;
+
+    // Saiu versão nova do site enquanto esta estava aberta
+    const { versao } = document.documentElement.dataset;
+    if (versao && dados.versao && dados.versao !== versao) {
+      location.reload();
+      return;
+    }
     receberDados(dados);
     preencherAjustes();
     desenharTudo();
   } catch (erro) {
     if (erro.codigo === 401) mostrarPorta();
   }
-});
+}
+
+document.addEventListener('visibilitychange', sincronizar);
+addEventListener('focus', sincronizar); // no computador, trocar de janela
 
 preencherListas();
 addEventListener('hashchange', abrirTelaDoEndereco);

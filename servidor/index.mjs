@@ -25,6 +25,9 @@ const ARQUIVOS = {
   '/logo.webp': ['logo.webp', 'image/webp'],
 };
 
+// Preenchida ao compactar. A tela compara com a dela e se atualiza quando muda.
+const VERSAO = process.env.VERSAO_DO_SITE || '';
+
 const PROTECAO = {
   'Content-Security-Policy': [
     "default-src 'self'",
@@ -52,7 +55,7 @@ async function entregarArquivo(caminho) {
 
   const [arquivo, tipo] = ARQUIVOS[caminho];
   const conteudo = await readFile(new URL(`./site/${arquivo}`, import.meta.url));
-  return new Response(conteudo, { headers: { ...PROTECAO, 'Content-Type': tipo, 'Cache-Control': 'no-cache' } });
+  return new Response(conteudo, { headers: { ...PROTECAO, 'Content-Type': tipo, 'Cache-Control': tipo.startsWith('image/') ? 'max-age=86400' : 'no-store' } });
 }
 
 // Lê o corpo e recusa pedidos disparados por outros sites
@@ -87,7 +90,7 @@ const ROTAS = {
 
   'GET /api/dados': async (pedido) => {
     const { nome, email, dono } = await quemEsta(pedido);
-    return responder({ usuario: { nome, email }, ...(await lerTudo(dono)) });
+    return responder({ versao: VERSAO, usuario: { nome, email }, ...(await lerTudo(dono)) });
   },
 
   'POST /api/operacao': async (pedido) => {

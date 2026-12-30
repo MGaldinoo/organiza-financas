@@ -8,7 +8,8 @@ Controle de gastos, contas, reserva de emergência e transição de CLT para PJ,
 
 - Anota um gasto por frase: `gasolina 60 pix` vira valor, categoria e forma de pagamento.
 - Mostra para onde foi o dinheiro, mês a mês.
-- Controla as contas fixas, com calendário de vencimentos.
+- Controla contas de todo mês e de uma vez só, com calendário de vencimentos.
+- Deixa criar as próprias categorias.
 - Acompanha compras parceladas, com contagem das parcelas que faltam: 10 de 10, 9 de 10...
 - Acompanha a reserva de emergência e a meta.
 - Calcula quanto dá para se pagar por mês como PJ, com férias e 13º.
@@ -22,6 +23,7 @@ Controle de gastos, contas, reserva de emergência e transição de CLT para PJ,
 | `site/` | HTML, CSS e JavaScript da página |
 | `servidor/` | Contas de acesso, gravação dos dados e tabelas do banco |
 | `android/` | Aplicativo Android e o script que gera o APK |
+| `compacto/` | Junta e encolhe tudo em `site.json`, que é o que o Neon publica |
 | `testes/` | Roda tudo no computador, com um banco de mentira |
 
 ## Rodar no computador
@@ -35,8 +37,13 @@ Abra http://localhost:8080
 
 ## Publicar
 
-Cada envio para a `main` publica sozinho no Neon. Só precisa do segredo `NEON_API_KEY` em
-*Settings > Secrets and variables > Actions*.
+1. `npm install --no-save esbuild html-minifier-terser && node compacto/gerar.mjs`
+2. Enviar para o GitHub.
+3. No banco, gravar o código do commit na linha `versao` de `site_arquivos` e publicar a Function de novo.
+
+A Function (`compacto/carregador.mjs`) busca aquela versão neste repositório uma vez só e guarda no
+banco. Para voltar atrás, basta gravar o código do commit anterior. Quem está com o site aberto
+recebe a versão nova sozinho.
 
 ## Segurança
 
@@ -46,3 +53,7 @@ Cada envio para a `main` publica sozinho no Neon. Só precisa do segredo `NEON_A
 - O login fica em cookie que o JavaScript não alcança.
 - Ainda não existe recuperação de senha por e-mail.
 - A chave que assina o APK não fica neste repositório. Sem ela não dá para atualizar o aplicativo.
+
+---
+
+Desenvolvido por **[Galddino.Dev](https://github.com/MGaldinoo)** · [Saiba mais e fale comigo](https://galddinodev.netlify.app/)

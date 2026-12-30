@@ -9,9 +9,15 @@ import { dividir } from './parcelas.js';
 // Palavras que denunciam a categoria. A primeira que combinar vence.
 const PISTAS_DE_CATEGORIA = [
   ['Transporte', /gasolina|combust|posto|uber|99 ?(?:pop|app)|[oô]nibus|moto|oficina|estaciona/],
-  ['Celular e internet', /recarga|celular|internet|chip|wi-?fi/],
+  ['Internet', /internet|wi-?fi|banda larga/],
+  ['Celular', /recarga|celular|chip/],
+  ['Energia', /\bluz\b|energia/],
+  ['Água e gás', /[aá]gua|\bg[aá]s\b|botij[aã]o/],
+  ['Casa e eletro', /televis|\btv\b|geladeira|fog[aã]o|sof[aá]|m[oó]ve[il]|m[aá]quina de lavar|micro-?ondas/],
+  ['Educação', /escola|faculdade|curso|livro/],
+  ['Imprevistos', /imprevist/],
   ['Mercado', /mercado|feira|a[cç]ougue|padaria|p[aã]o|compra do m[eê]s/],
-  ['Moradia', /aluguel|luz|energia|[aá]gua|g[aá]s|condom/],
+  ['Moradia', /aluguel|condom|iptu/],
   ['Comer fora', /pizza|lanche|ifood|almo[cç]o|jantar|restaurante|hamb|a[cç]a[ií]/],
   ['Saúde', /farm[aá]cia|rem[eé]dio|m[eé]dic|dentista|consulta/],
   ['Lazer', /cinema|netflix|spotify|jogo|passeio|bar\b/],
@@ -33,7 +39,7 @@ function descobrirPagamento(frase) {
   return 'Pix';
 }
 
-function descobrirCategoria(frase, tipo) {
+export function descobrirCategoria(frase, tipo) {
   if (tipo === 'entrada') return /sal[aá]rio/.test(frase) ? 'Salário' : 'Outras entradas';
   if (tipo !== 'gasto') return 'Reserva';
 

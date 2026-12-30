@@ -47,18 +47,19 @@ function conferirInteiro(numero, minimo, maximo, campo) {
   return numero;
 }
 
-// Os dados que só as compras parceladas têm. Em uma conta fixa, ficam todos vazios.
-function conferirParcelamento(item) {
-  if (item.parcelas == null) return [null, null, null, null, null];
+// Os dados do prazo. A conta fixa não tem prazo, e a de uma vez só tem uma parcela.
+function conferirPrazo(item) {
+  const pagamento = item.pagamento ? conferirTexto(item.pagamento, 'pagamento', 20) : null;
+  if (item.parcelas == null) return [null, null, null, null, pagamento];
 
-  const parcelas = conferirInteiro(item.parcelas, 2, MAXIMO_DE_PARCELAS, 'parcelas');
+  const parcelas = conferirInteiro(item.parcelas, 1, MAXIMO_DE_PARCELAS, 'parcelas');
   const total = conferirValor(item.total);
   if (Math.floor(total / parcelas) !== item.valor) throw new Recusa('O valor da parcela não bate com o total.');
   conferirData(`${item.inicio}-01`);
 
   return [
     total, parcelas, item.inicio, conferirInteiro(item.jaPagas, 0, parcelas, 'parcelas já pagas'),
-    conferirTexto(item.pagamento, 'pagamento', 20),
+    pagamento,
   ];
 }
 
@@ -103,7 +104,7 @@ const OPERACOES = {
       [
         dono, conferirTexto(item.id, 'código', 40), conferirTexto(item.nome, 'conta'),
         conferirValor(item.valor), item.dia, conferirTexto(item.categoria, 'categoria', 40),
-        ...conferirParcelamento(item),
+        ...conferirPrazo(item),
       ]);
   },
 

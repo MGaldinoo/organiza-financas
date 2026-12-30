@@ -88,6 +88,11 @@
         <p id="acesso-erro" class="alerta" role="alert"></p>
         <button id="acesso-enviar" class="botao-verde" type="submit"></button>
       </form>
+      <p class="creditos">
+        Desenvolvido por
+        <a href="https://github.com/MGaldinoo" target="_blank" rel="noopener">Galddino.Dev</a>
+        <a class="creditos__contato" href="https://galddinodev.netlify.app/" target="_blank" rel="noopener">Saiba mais e fale comigo</a>
+      </p>
     </section>
   </main>
 
@@ -251,7 +256,7 @@
           <article class="vidro">
             <p id="contas-resumo"></p>
             <div class="barra"><span id="contas-progresso"></span></div>
-            <p class="suave pequeno">Marcar como paga já cria o gasto do mês.</p>
+            <p class="suave pequeno">Toque na bolinha quando pagar: o gasto do mês entra sozinho.</p>
             <ul id="lista-contas"></ul>
           </article>
 
@@ -345,6 +350,11 @@
 
     <footer class="rodape">
       <p>Organiza Finanças. Seus lançamentos são só seus: ninguém mais consegue ver.</p>
+      <p class="creditos">
+        Desenvolvido por
+        <a href="https://github.com/MGaldinoo" target="_blank" rel="noopener">Galddino.Dev</a>
+        <a class="creditos__contato" href="https://galddinodev.netlify.app/" target="_blank" rel="noopener">Saiba mais e fale comigo</a>
+      </p>
     </footer>
   </div>
 
@@ -374,6 +384,7 @@
         <label id="grupo-categoria">
           Categoria
           <select id="lancamento-categoria"></select>
+          <input id="lancamento-categoria-nova" type="text" maxlength="40" autocomplete="off" placeholder="Nome da categoria" aria-label="Nome da categoria nova" hidden>
         </label>
         <label>
           Pagamento
@@ -398,10 +409,17 @@
   </dialog>
 
 
-  <!-- ================= JANELA: CONTA FIXA ================= -->
+  <!-- ================= JANELA: CONTA ================= -->
   <dialog id="janela-conta" aria-labelledby="conta-titulo">
     <form id="form-conta" novalidate>
       <h2 id="conta-titulo"></h2>
+
+      <!-- Cada tipo pede só o que faz sentido: dia do vencimento, data ou parcelas -->
+      <fieldset id="conta-tipos" class="tipos tipos--tres" aria-label="Quando se repete">
+        <label><input id="vez-mensal" type="radio" name="vez" value="mensal"><span>Todo mês</span></label>
+        <label><input id="vez-avulsa" type="radio" name="vez" value="avulsa"><span>Só uma vez</span></label>
+        <label id="vez-opcao-parcelada"><input id="vez-parcelada" type="radio" name="vez" value="parcelada"><span>Parcelada</span></label>
+      </fieldset>
 
       <label>
         Conta
@@ -413,15 +431,29 @@
       </label>
 
       <div class="campos">
-        <label>
+        <label id="grupo-dia">
           Dia do vencimento
-          <input id="conta-dia" type="text" inputmode="numeric">
+          <input id="conta-dia" type="text" inputmode="numeric" placeholder="10" autocomplete="off">
+        </label>
+        <label id="grupo-data">
+          Data
+          <input id="conta-data" type="date">
         </label>
         <label>
+          Pagamento
+          <select id="conta-pagamento"></select>
+        </label>
+        <label class="campos__inteiro">
           Categoria
           <select id="conta-categoria"></select>
+          <input id="conta-categoria-nova" type="text" maxlength="40" autocomplete="off" placeholder="Nome da categoria" aria-label="Nome da categoria nova" hidden>
         </label>
       </div>
+
+      <label id="grupo-paga" class="marcar">
+        <input id="conta-paga" type="checkbox">
+        Já paguei
+      </label>
 
       <p id="conta-erro" class="alerta" role="alert"></p>
 
@@ -473,6 +505,7 @@
         <label>
           Categoria
           <select id="compra-categoria"></select>
+          <input id="compra-categoria-nova" type="text" maxlength="40" autocomplete="off" placeholder="Nome da categoria" aria-label="Nome da categoria nova" hidden>
         </label>
       </div>
 

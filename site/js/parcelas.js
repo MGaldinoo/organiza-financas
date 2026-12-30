@@ -1,4 +1,4 @@
-// Compras parceladas.
+// Contas com prazo: compras parceladas e contas de uma vez só (que têm 1 parcela).
 //
 // Uma compra é guardada junto com as contas, com quatro dados a mais:
 //   total      quanto custou, em centavos
@@ -9,7 +9,8 @@
 
 import { somarMeses } from './apoio.js';
 
-export const ehParcelada = (conta) => Boolean(conta.parcelas);
+export const temPrazo = (conta) => Boolean(conta.parcelas);
+export const ehParcelada = (conta) => conta.parcelas > 1;
 
 export const dividir = (total, parcelas) => Math.floor(total / parcelas);
 

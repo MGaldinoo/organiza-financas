@@ -1,10 +1,11 @@
 // Desenho das telas. Aqui nada é gravado: só se lê os dados e se monta o HTML.
 
 import {
-  dataPorExtenso, diaDaData, diasNoMes, doisDigitos, elemento, emReais, hoje, ICONES, limparTexto,
-  mesCurto, mesDeHoje, nomeDoMes, numeroGrande, resumido, somar, somarMeses, TELAS, textoParaData,
+  CATEGORIAS, CATEGORIAS_DE_ENTRADA, dataPorExtenso, diaDaData, diasNoMes, doisDigitos, elemento,
+  emReais, hoje, ICONES, limparTexto, mesCurto, mesDeHoje, montarOpcoes, nomeDoMes, numeroGrande,
+  resumido, somar, somarMeses, TELAS, textoParaData,
 } from './apoio.js';
-import { ehParcelada, mesDaParcela, parcelaDoMes, situacaoDaCompra, valorDaParcela } from './parcelas.js';
+import { ehParcelada, temPrazo, mesDaParcela, parcelaDoMes, situacaoDaCompra, valorDaParcela } from './parcelas.js';
 
 // O que está na tela agora. O app.js muda estes valores e manda desenhar.
 export const estado = {
@@ -30,7 +31,7 @@ const maisRecentesPrimeiro = (itens) => [...itens].reverse().sort((a, b) => b.da
 // Nas compras, "numero" diz qual parcela é e o valor é o daquela parcela.
 export const contasDoMes = (mes) => estado.dados.contas
   .map((conta) => {
-    if (!ehParcelada(conta)) return conta;
+    if (!temPrazo(conta)) return conta;
     const numero = parcelaDoMes(conta, mes);
     return { ...conta, numero, valor: valorDaParcela(conta, numero) };
   })
@@ -41,6 +42,7 @@ export const contasDoMes = (mes) => estado.dados.contas
 export function pagamentoDaConta(conta, mes) {
   const pagamentos = estado.dados.lancamentos.filter((item) => item.contaId === conta.id);
   if (!conta.numero) return pagamentos.find((item) => item.data.startsWith(mes));
+  if (!ehParcelada(conta)) return pagamentos[0];
   if (conta.numero <= conta.jaPagas) return { data: '' };
   return pagamentos.find((item) => item.parcela === conta.numero);
 }
@@ -95,6 +97,21 @@ function montarRisquinhos(compra, abertas) {
   return `<div class="risquinhos" aria-hidden="true">${riscos.join('')}</div>`;
 }
 
+const LAPIS = 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3';
+const LIXEIRA = 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5';
+
+const montarFerramenta = (acao, id, rotulo, desenho) => `
+  <button class="ferramenta" type="button" data-acao="${acao}" data-id="${id}" aria-label="${rotulo}" title="${rotulo}">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${desenho}"/></svg>
+  </button>`;
+
+// Editar e excluir, sempre à vista
+const montarFerramentas = (id, nome) => `
+  <span class="ferramentas">
+    ${montarFerramenta('editar-conta', id, `Editar ${nome}`, LAPIS)}
+    ${montarFerramenta('apagar-conta', id, `Excluir ${nome}`, LIXEIRA)}
+  </span>`;
+
 function montarCompra(compra) {
   const { abertas, faltam, proxima, valorQueFalta } = situacao(compra);
   const id = limparTexto(compra.id);
@@ -123,6 +140,7 @@ function montarCompra(compra) {
       </button>
       <strong class="selo ${atrasadas ? 'selo--alerta' : ''}">${faltam ? contagem(faltam, compra.parcelas) : '✓ Quitada'}</strong>
       ${montarRisquinhos(compra, abertas)}${rodape}
+      ${montarFerramentas(id, limparTexto(compra.nome))}
     </li>`;
 }
 
@@ -264,7 +282,7 @@ function desenharProximaConta() {
       <div>
         <h2>${limparTexto(proxima.nome)}</h2>
         <p>${textoDoVencimento(proxima)}</p>
-        ${proxima.numero ? `<p><strong>${contagem(situacao(proxima).faltam, proxima.parcelas)} parcelas</strong></p>` : ''}
+        ${ehParcelada(proxima) ? `<p><strong>${contagem(situacao(proxima).faltam, proxima.parcelas)} parcelas</strong></p>` : ''}
       </div>
       <div class="cartao__pe">
         <p class="numero">${numeroGrande(proxima.valor)}</p>
@@ -390,6 +408,24 @@ function compararComMesAnterior(anterior, atual) {
 
 // --- Tela Gastos ---
 
+// As que vêm prontas e as que a pessoa criou. "Outros" fecha a lista.
+export function categoriasDe(tipo) {
+  const prontas = tipo === 'entrada' ? CATEGORIAS_DE_ENTRADA : CATEGORIAS;
+  const usadas = estado.dados.lancamentos.filter((item) => item.tipo === tipo).map((item) => item.categoria);
+  if (tipo === 'gasto') usadas.push(...estado.dados.contas.map((conta) => conta.categoria));
+
+  const criadas = [...new Set(usadas)].filter((categoria) => !prontas.includes(categoria)).sort();
+  return [...prontas.slice(0, -1), ...criadas, prontas[prontas.length - 1]];
+}
+
+function atualizarFiltro() {
+  const filtro = elemento('filtro-categoria');
+  const escolhida = filtro.value;
+  filtro.innerHTML = montarOpcoes([...categoriasDe('gasto'), ...categoriasDe('entrada'), 'Reserva'], 'Todas');
+  filtro.value = escolhida;
+  if (filtro.selectedIndex < 0) filtro.value = '';
+}
+
 export function desenharLancamentos() {
   const busca = elemento('filtro-busca').value.trim().toLowerCase();
   const categoria = elemento('filtro-categoria').value;
@@ -422,35 +458,53 @@ export function desenharLancamentos() {
 
 // --- Tela Contas ---
 
+const GRUPOS_DE_CONTAS = [
+  ['Todo mês', (conta) => !temPrazo(conta)],
+  ['Parceladas', ehParcelada],
+  ['Só uma vez', (conta) => conta.parcelas === 1],
+];
+
+// Conta já paga vale o que foi pago de verdade, mesmo que a conta mude depois
+const valorNoMes = (conta) => pagamentoDaConta(conta, estado.mes)?.valor || conta.valor;
+const somarNoMes = (contas) => contas.reduce((total, conta) => total + valorNoMes(conta), 0);
+
+function montarConta(conta) {
+  const pagamento = pagamentoDaConta(conta, estado.mes);
+  const quando = pagamento ? textoDoPagamento(pagamento) : textoDoVencimento(conta);
+  const parcela = ehParcelada(conta) ? `Parcela ${conta.numero} de ${conta.parcelas}. ` : '';
+  const classe = !pagamento && estaVencida(conta) ? 'alerta' : '';
+  const id = limparTexto(conta.id);
+  const nome = limparTexto(conta.nome);
+
+  // As parceladas se editam e se excluem no quadro delas, que mostra a compra inteira
+  return `
+    <li class="conta">
+      <button class="conta__marcador" type="button" data-acao="pagar-conta" data-id="${id}"
+        aria-pressed="${Boolean(pagamento)}" aria-label="${nome} paga">${pagamento ? '✓' : ''}</button>
+      <button class="conta__editar" type="button" data-acao="editar-conta" data-id="${id}">
+        ${nome}
+        <small class="${classe}">${parcela}${quando}</small>
+      </button>
+      <span class="valor">${emReais(valorNoMes(conta))}</span>
+      ${ehParcelada(conta) ? '' : montarFerramentas(id, nome)}
+    </li>`;
+}
+
 function desenharContas() {
   const contas = contasDoMes(estado.mes);
-  const total = somar(contas);
-  const pago = somar(contas.filter((conta) => pagamentoDaConta(conta, estado.mes)));
+  const total = somarNoMes(contas);
+  const pago = somarNoMes(contas.filter((conta) => pagamentoDaConta(conta, estado.mes)));
 
   elemento('contas-resumo').textContent = `${emReais(pago)} pagos de ${emReais(total)}`;
   elemento('contas-progresso').style.width = `${porcentagem(pago, total)}%`;
 
-  elemento('lista-contas').innerHTML = contas
-    .map((conta) => {
-      const pagamento = pagamentoDaConta(conta, estado.mes);
-      const quando = pagamento ? textoDoPagamento(pagamento) : textoDoVencimento(conta);
-      const parcela = conta.numero ? `Parcela ${conta.numero} de ${conta.parcelas}. ` : '';
-      const classe = !pagamento && estaVencida(conta) ? 'alerta' : '';
-      const id = limparTexto(conta.id);
-      const nome = limparTexto(conta.nome);
-
-      return `
-        <li class="conta">
-          <button class="conta__marcador" type="button" data-acao="pagar-conta" data-id="${id}"
-            aria-pressed="${Boolean(pagamento)}" aria-label="${nome} paga">${pagamento ? '✓' : ''}</button>
-          <button class="conta__editar" type="button" data-acao="editar-conta" data-id="${id}">
-            ${nome}
-            <small class="${classe}">${parcela}${quando}</small>
-          </button>
-          <span class="valor">${emReais(conta.valor)}</span>
-        </li>`;
-    })
-    .join('') || '<li class="suave" style="margin-top: 14px">Cadastre aluguel, luz, internet e o que mais vence todo mês.</li>';
+  elemento('lista-contas').innerHTML = GRUPOS_DE_CONTAS.map(([titulo, pertence]) => {
+    const doGrupo = contas.filter(pertence);
+    if (!doGrupo.length) return '';
+    return `
+      <li class="conta-grupo"><h3>${titulo}</h3><span class="valor">${emReais(somarNoMes(doGrupo))}</span></li>
+      ${doGrupo.map(montarConta).join('')}`;
+  }).join('') || '<li class="suave" style="margin-top: 14px">Cadastre aluguel, luz, internet e o que mais vence todo mês.</li>';
 
   desenharCompras();
 }
@@ -527,6 +581,7 @@ export function desenharTudo() {
   desenharUltimos();
   desenharCartaoPj();
   desenharGrafico();
+  atualizarFiltro();
   desenharLancamentos();
   desenharContas();
   desenharReserva();

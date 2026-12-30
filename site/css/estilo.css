@@ -1105,13 +1105,93 @@ li:first-child > .categoria .barra span {
   display: grid;
   grid-template-columns: 46px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
+  gap: 4px 12px;
   padding: 10px 0;
   border-top: 1px solid var(--trilho);
 }
 
-.conta:first-child {
-  margin-top: 14px;
+/* Título de cada grupo, com o total dele */
+.conta-grupo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 20px 0 8px;
+  color: var(--suave);
+}
+
+.conta-grupo h3 {
+  font-size: inherit;
+  font-weight: 500;
+}
+
+/* Lápis e lixeira */
+.ferramentas {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.ferramenta {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  opacity: 0.75;
+}
+
+.ferramenta svg {
+  width: 19px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* No celular ficam embaixo do valor. Onde sobra espaço, ao lado. */
+.conta .ferramentas {
+  grid-column: 3;
+  margin: -4px -10px 0 0;
+}
+
+.conta__marcador,
+.conta__editar {
+  grid-row: 1 / span 2;
+}
+
+.conta > .valor {
+  text-align: right;
+}
+
+.conta > .valor:last-child {
+  grid-row: 1 / span 2;
+}
+
+@media (min-width: 600px) {
+  .conta {
+    grid-template-columns: 46px minmax(0, 1fr) auto auto;
+  }
+
+  .conta .ferramentas {
+    grid-column: 4;
+    margin: 0 -10px 0 0;
+  }
+
+  .conta__marcador,
+  .conta__editar,
+  .conta > .valor:last-child {
+    grid-row: 1;
+  }
+
+  .conta > .valor:last-child {
+    grid-column: 3 / -1;
+  }
+}
+
+.compra .ferramentas {
+  grid-column: 1 / -1;
+  margin-block: -10px -6px;
 }
 
 .conta__marcador {
@@ -1683,9 +1763,33 @@ dialog form {
 }
 
 /* Em tela estreita, a data inteira precisa caber em meia linha */
+#conta-data,
 #compra-data {
   padding-inline: 10px 6px;
   font-size: 15px;
+}
+
+/* "Já paguei": a caixinha ao lado do texto */
+.marcar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--branco);
+}
+
+.marcar[hidden] {
+  display: none;
+}
+
+.marcar input {
+  width: 24px;
+  height: 24px;
+  min-height: 0;
+  accent-color: var(--verde);
+}
+
+[id$="-categoria-nova"] {
+  margin-top: 8px;
 }
 
 #lancamento-parcelar {
@@ -1717,6 +1821,13 @@ dialog h2 {
   margin: 0;
   padding: 0;
   border: 0;
+}
+
+.tipos--tres {
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  font-size: 15px;
 }
 
 .tipos label {
@@ -1756,6 +1867,11 @@ dialog h2 {
 .janela__botoes {
   display: flex;
   gap: 8px;
+}
+
+/* Cabem os três: Excluir, Cancelar e Salvar */
+.janela__botoes button {
+  padding-inline: 14px;
 }
 
 .janela__botoes .botao-verde {
@@ -1801,4 +1917,32 @@ dialog h2 {
   color: var(--suave);
   font-size: 14px;
   text-align: center;
+}
+
+.creditos {
+  margin-top: 14px;
+  color: var(--suave);
+  font-size: 14px;
+  text-align: center;
+}
+
+.creditos a {
+  display: inline-block;
+  margin: 4px 2px;
+  padding: 6px 14px;
+  border: 1px solid var(--verde);
+  border-radius: 99px;
+  color: var(--verde);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.creditos .creditos__contato {
+  background: var(--verde);
+  color: var(--tinta);
+}
+
+.creditos a:hover {
+  background: var(--verde);
+  color: var(--tinta);
 }

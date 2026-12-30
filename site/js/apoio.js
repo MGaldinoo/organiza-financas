@@ -6,9 +6,10 @@
 
 // --- Listas ---
 
+// "Outros" fica sempre no fim. A pessoa também pode criar as próprias.
 export const CATEGORIAS = [
-  'Mercado', 'Moradia', 'Transporte', 'Celular e internet', 'Comer fora',
-  'Saúde', 'Lazer', 'Roupas', 'Trabalho', 'Outros',
+  'Mercado', 'Moradia', 'Energia', 'Água e gás', 'Internet', 'Celular', 'Transporte', 'Saúde',
+  'Comer fora', 'Lazer', 'Roupas', 'Casa e eletro', 'Educação', 'Trabalho', 'Imprevistos', 'Outros',
 ];
 export const CATEGORIAS_DE_ENTRADA = ['Salário', 'Serviço extra', 'Outras entradas'];
 export const PAGAMENTOS = ['Pix', 'Crédito', 'Débito', 'Dinheiro', 'Boleto'];
@@ -20,6 +21,13 @@ export const ICONES = {
   'Moradia': 'M4 11l8-7 8 7v9H4zM10 20v-6h4v6',
   'Transporte': 'M4 20V5a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v15M3 20h11M6 8h5M13 11h2a2 2 0 0 1 2 2v3a1.5 1.5 0 0 0 3 0V9l-3-3',
   'Celular e internet': 'M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1M11 18h2',
+  'Celular': 'M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1M11 18h2',
+  'Internet': 'M3 9a13 13 0 0 1 18 0M6 12.5a8.5 8.5 0 0 1 12 0M9 16a4.5 4.5 0 0 1 6 0M12 19.5h.01',
+  'Energia': 'M13 3L5 14h6l-1 7 8-11h-6z',
+  'Água e gás': 'M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11',
+  'Casa e eletro': 'M3 5h18v12H3zM8 21h8',
+  'Educação': 'M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2v14',
+  'Imprevistos': 'M12 4l9 16H3zM12 10v4M12 17h.01',
   'Comer fora': 'M6 3v6a2 2 0 0 0 4 0V3M8 11v10M17 21V3c-2 1-3 4-3 7v3h3',
   'Saúde': 'M9 4h6v5h5v6h-5v5H9v-5H4V9h5z',
   'Lazer': 'M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4zM14 7v10',
@@ -47,7 +55,7 @@ export const limparTexto = (texto) =>
 
 export const montarOpcoes = (lista, opcaoGeral) => {
   const primeira = opcaoGeral ? `<option value="">${opcaoGeral}</option>` : '';
-  return primeira + lista.map((item) => `<option>${item}</option>`).join('');
+  return primeira + lista.map((item) => `<option>${limparTexto(item)}</option>`).join('');
 };
 
 // --- Dinheiro ---
