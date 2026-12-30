@@ -222,6 +222,24 @@ option {
   white-space: nowrap;
 }
 
+.topo__direita {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Bolinha com a inicial: abre "Minha conta" */
+.usuario {
+  width: 42px;
+  min-height: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--branco);
+  color: var(--tinta);
+  font-weight: 600;
+}
+
 .seletor-mes {
   display: flex;
   align-items: center;
@@ -1084,21 +1102,336 @@ li:first-child > .categoria .barra span {
 
 /* 10. PORTA DE ENTRADA, JANELAS, AVISO E RODAPÉ */
 
-.porta {
+.sem-rede {
   display: grid;
   align-content: center;
   gap: 12px;
   width: min(420px, 100% - 32px);
   min-height: 100dvh;
   margin-inline: auto;
-  padding-block: 32px;
 }
 
+.sem-rede h1,
 .porta h1 {
-  font-size: 40px;
+  font-size: clamp(30px, 9.6vw, 40px);
   font-weight: 300;
   line-height: 1.05;
 }
+
+/* As animações da porta só mexem em posição, tamanho e transparência.
+   Quem cuida disso é a placa de vídeo do aparelho: não trava e não usa o servidor. */
+.porta {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 24px;
+  min-height: 100dvh;
+  padding: calc(24px + env(safe-area-inset-top, 0px)) 16px calc(24px + var(--area-de-baixo));
+  overflow: clip;
+}
+
+.luzes {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+}
+
+.luzes span {
+  position: absolute;
+  top: -14vmax;
+  right: -14vmax;
+  width: 62vmax;
+  height: 62vmax;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #1ed76080, transparent);
+  animation: passear 13s ease-in-out infinite alternate;
+}
+
+.luzes span + span {
+  inset: auto auto -20vmax -22vmax;
+  animation-duration: 17s;
+  animation-direction: alternate-reverse;
+}
+
+@keyframes passear {
+  to {
+    transform: translate(-16vw, 9vh) scale(1.2);
+  }
+}
+
+.vitrine {
+  position: relative;
+  width: 290px;
+  height: 150px;
+}
+
+.vitrine__cartao {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  width: 226px;
+  margin-inline: auto;
+  padding: 18px 20px;
+  animation: surgir 0.6s ease-out backwards;
+}
+
+.vitrine__anel {
+  flex: none;
+  width: 78px;
+  rotate: -90deg;
+}
+
+.vitrine__anel circle {
+  fill: none;
+  stroke: var(--trilho);
+  stroke-width: 10;
+}
+
+.vitrine__anel circle + circle {
+  stroke: var(--verde);
+  stroke-dasharray: 68 100;
+  stroke-linecap: round;
+  animation: encher 1.4s 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+@keyframes encher {
+  from {
+    stroke-dasharray: 0 100;
+  }
+}
+
+.vitrine__barras {
+  display: grid;
+  flex: 1;
+  gap: 12px;
+}
+
+.vitrine__barras span {
+  width: 100%;
+  height: 9px;
+  border-radius: 5px;
+  background: var(--verde);
+  transform-origin: left;
+  animation: crescer 0.9s 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+.vitrine__barras span:nth-child(2) {
+  width: 72%;
+  background: var(--branco);
+  animation-delay: 0.65s;
+}
+
+.vitrine__barras span:nth-child(3) {
+  width: 40%;
+  background: var(--branco);
+  animation-delay: 0.8s;
+}
+
+@keyframes crescer {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* As duas notinhas que flutuam na frente do cartão */
+.vitrine__nota {
+  position: absolute;
+  padding: 7px 14px;
+  border-radius: 20px;
+  background: var(--branco);
+  color: var(--tinta);
+  font-size: 14px;
+  animation: surgir 0.5s 1s ease-out backwards, flutuar 3.6s 1.5s ease-in-out infinite alternate;
+}
+
+.vitrine__nota strong {
+  font-weight: 600;
+}
+
+.vitrine__nota--entrou {
+  right: 0;
+  bottom: 0;
+  background: var(--verde);
+}
+
+.vitrine__nota--saiu {
+  bottom: 8px;
+  left: 0;
+  animation-delay: 1.25s, 2.4s;
+}
+
+@keyframes flutuar {
+  to {
+    transform: translateY(-9px);
+  }
+}
+
+.porta__conteudo {
+  width: min(400px, 100%);
+}
+
+.porta__conteudo > * {
+  animation: surgir 0.6s 0.15s ease-out backwards;
+}
+
+.porta__conteudo .suave {
+  margin-top: 8px;
+  animation-delay: 0.25s;
+}
+
+.porta__form {
+  display: grid;
+  gap: 14px;
+  margin-top: 20px;
+  background: #181818b8;
+  animation-delay: 0.35s;
+}
+
+/* Entrar ou Criar conta: a pílula branca desliza por baixo do texto */
+.escolha {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  border: 1px solid var(--vidro-borda);
+  border-radius: 32px;
+}
+
+.escolha::before {
+  content: "";
+  position: absolute;
+  inset: 4px 50% 4px 4px;
+  border-radius: 28px;
+  background: var(--branco);
+  transition: transform 0.35s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+
+[data-modo="cadastrar"] .escolha::before {
+  transform: translateX(100%);
+}
+
+.escolha button {
+  position: relative;
+  padding: 0;
+  border: 0;
+  transition: color 0.25s;
+}
+
+.escolha [aria-pressed="true"] {
+  color: var(--tinta);
+  font-weight: 500;
+}
+
+/* O campo do nome abre só no cadastro */
+.so-no-cadastro {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition: grid-template-rows 0.35s ease, opacity 0.3s, visibility 0.35s;
+}
+
+.so-no-cadastro > div {
+  overflow: clip;
+  overflow-clip-margin: 6px;
+  min-height: 0;
+}
+
+.so-no-cadastro label {
+  margin-bottom: 14px;
+}
+
+[data-modo="cadastrar"] .so-no-cadastro {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+}
+
+.campo-senha {
+  position: relative;
+  display: grid;
+  gap: 6px;
+}
+
+.campo-senha input {
+  padding-right: 92px;
+}
+
+.campo-senha button {
+  position: absolute;
+  right: 2px;
+  bottom: 1px;
+  padding: 0 14px;
+  border: 0;
+  color: var(--suave);
+  font-size: 14px;
+}
+
+/* Erro: aparece com uma balançada curta */
+#acesso-erro:empty {
+  display: none;
+}
+
+#acesso-erro {
+  animation: balancar 0.35s;
+}
+
+@keyframes balancar {
+  25% {
+    transform: translateX(-6px);
+  }
+
+  75% {
+    transform: translateX(6px);
+  }
+}
+
+/* Enquanto espera a resposta, o botão respira */
+#acesso-enviar:disabled {
+  animation: respirar 0.7s ease-in-out infinite alternate;
+}
+
+@keyframes respirar {
+  to {
+    opacity: 0.5;
+  }
+}
+
+/* No computador, a miniatura cresce e fica ao lado do formulário */
+@media (min-width: 900px) {
+  .porta {
+    grid-template-columns: minmax(0, 520px) 400px;
+    align-items: center;
+    justify-content: center;
+    gap: 40px;
+  }
+
+  .vitrine {
+    justify-self: center;
+    scale: 1.55;
+  }
+}
+
+/* Celulares menores: miniatura mais compacta, para o cadastro caber na tela */
+@media (max-width: 899px) and (max-height: 760px) {
+  .porta {
+    gap: 12px;
+  }
+
+  .vitrine {
+    margin-block: -14px;
+    scale: 0.8;
+  }
+}
+
+/* Telas baixas: com o teclado aberto, a miniatura dá lugar aos campos */
+@media (max-width: 899px) and (max-height: 640px) {
+  .vitrine {
+    display: none;
+  }
+}
+
 
 dialog {
   width: min(480px, 100vw - 24px);
@@ -1192,6 +1525,10 @@ dialog h2 {
 
 .janela__botoes .botao-verde {
   flex: 1;
+}
+
+#janela-usuario .janela__botoes {
+  margin-top: 20px;
 }
 
 /* Aviso rápido com a opção de desfazer */

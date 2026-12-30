@@ -2,7 +2,7 @@
 // ORGANIZA FINANÇAS
 //
 // 1. Conversa com o servidor     4. Janelas de cadastro
-// 2. O que aparece na tela       5. Cliques e formulários
+// 2. Entrar e sair               5. Cliques e formulários
 // 3. Mudanças e desfazer         6. Início de tudo
 // ============================================================
 
@@ -51,16 +51,83 @@ async function buscarDados() {
 }
 
 
-/* 2. O QUE APARECE NA TELA
-   Não há login nem perfil. O servidor reconhece o aparelho e devolve só os dados dele. */
+/* 2. ENTRAR E SAIR */
+
+let modoDeAcesso = 'entrar';
 
 function mostrarSomente(id) {
-  for (const parte of ['carregando', 'porta', 'painel']) elemento(parte).hidden = parte !== id;
+  for (const parte of ['carregando', 'sem-rede', 'porta', 'painel']) elemento(parte).hidden = parte !== id;
 }
 
-function mostrarPorta(erro) {
-  elemento('porta-texto').textContent = erro.message;
+function escolherModo(modo) {
+  const cadastrando = modo === 'cadastrar';
+  modoDeAcesso = modo;
+  elemento('form-acesso').dataset.modo = modo; // o CSS anima a troca a partir daqui
+  elemento('modo-entrar').setAttribute('aria-pressed', String(!cadastrando));
+  elemento('modo-cadastrar').setAttribute('aria-pressed', String(cadastrando));
+  elemento('acesso-nome').disabled = !cadastrando;
+  elemento('acesso-senha').autocomplete = cadastrando ? 'new-password' : 'current-password';
+  elemento('acesso-senha').placeholder = cadastrando ? 'Pelo menos 8 caracteres' : '';
+  elemento('acesso-enviar').textContent = cadastrando ? 'Criar minha conta' : 'Entrar';
+  elemento('acesso-erro').textContent = '';
+}
+
+function alternarSenha() {
+  const mostrar = elemento('acesso-senha').type === 'password';
+  elemento('acesso-senha').type = mostrar ? 'text' : 'password';
+  elemento('ver-senha').textContent = mostrar ? 'Ocultar' : 'Mostrar';
+  elemento('ver-senha').setAttribute('aria-pressed', String(mostrar));
+}
+
+async function enviarAcesso(evento) {
+  evento.preventDefault();
+  const botao = elemento('acesso-enviar');
+  if (botao.disabled) return;
+  botao.disabled = true;
+  elemento('acesso-erro').textContent = '';
+
+  try {
+    await pedir(modoDeAcesso, {
+      nome: elemento('acesso-nome').value,
+      email: elemento('acesso-email').value,
+      senha: elemento('acesso-senha').value,
+    });
+    await abrirPainel();
+    elemento('form-acesso').reset();
+  } catch (erro) {
+    elemento('acesso-erro').textContent = erro.message;
+  } finally {
+    botao.disabled = false;
+  }
+}
+
+async function sair() {
+  try {
+    await pedir('sair', {});
+  } catch (erro) {
+    mostrarAviso(erro.message);
+    return;
+  }
+  elemento('janela-usuario').close();
+  elemento('aviso').hidden = true;
+  desfazerUltima = null;
+  estado.dados = null;
+  mostrarPorta();
+}
+
+function mostrarPorta() {
+  escolherModo('entrar');
   mostrarSomente('porta');
+}
+
+// Sem conta aberta, mostra a porta. Qualquer outro problema é de conexão.
+function tratarAbertura(erro) {
+  if (erro.codigo === 401) {
+    mostrarPorta();
+    return;
+  }
+  elemento('sem-rede-texto').textContent = erro.message;
+  mostrarSomente('sem-rede');
 }
 
 
@@ -113,6 +180,7 @@ async function alterar(mensagem, operacao, { podeDesfazer = true } = {}) {
 }
 
 function avisarErro(erro) {
+  if (erro.codigo === 401) mostrarPorta();
   mostrarAviso(`Não foi salvo. ${erro.message}`);
 }
 
@@ -312,6 +380,10 @@ async function gravarAjustes() {
    Cada botão diz o que faz em data-acao, e a lista abaixo responde. */
 
 const ACOES = {
+  'modo-acesso': (botao) => escolherModo(botao.dataset.modo),
+
+  'ver-senha': alternarSenha,
+
   'novo-lancamento': (botao) => abrirLancamento({ tipo: botao.dataset.tipo }),
 
   'editar-lancamento': (botao) => abrirLancamento(acharLancamento(botao.dataset.id)),
@@ -354,6 +426,14 @@ const ACOES = {
 
   'ir-para-reserva': () => { location.hash = 'reserva'; },
 
+  'abrir-usuario': () => {
+    elemento('usuario-nome').textContent = estado.dados.usuario.nome;
+    elemento('usuario-email').textContent = estado.dados.usuario.email;
+    elemento('janela-usuario').showModal();
+  },
+
+  sair,
+
   'tentar-de-novo': () => location.reload(),
 
   desfazer,
@@ -364,6 +444,7 @@ document.addEventListener('click', (evento) => {
   if (botao) ACOES[botao.dataset.acao](botao);
 });
 
+elemento('form-acesso').addEventListener('submit', enviarAcesso);
 elemento('form-frase').addEventListener('submit', salvarFrase);
 elemento('form-lancamento').addEventListener('submit', salvarLancamento);
 elemento('form-conta').addEventListener('submit', salvarConta);
@@ -448,4 +529,4 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
 
 if (location.hash.startsWith('#anotar=')) abrirTelaDoEndereco();
 
-abrirPainel().catch(mostrarPorta);
+abrirPainel().catch(tratarAbertura);

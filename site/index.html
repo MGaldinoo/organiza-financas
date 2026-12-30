@@ -26,10 +26,67 @@
 
 
   <!-- Só aparece quando não dá para carregar, como na falta de internet -->
-  <main id="porta" class="porta" hidden>
-    <h1>Organiza Finanças</h1>
-    <p id="porta-texto" class="suave"></p>
+  <main id="sem-rede" class="sem-rede" hidden>
+    <h1>Sem conexão</h1>
+    <p id="sem-rede-texto" class="suave"></p>
     <button class="botao-verde" type="button" data-acao="tentar-de-novo">Tentar de novo</button>
+  </main>
+
+
+  <!-- ================== ENTRAR OU CRIAR CONTA ================== -->
+  <main id="porta" class="porta" hidden>
+
+    <!-- Luzes que passeiam devagar no fundo -->
+    <div class="luzes" aria-hidden="true"><span></span><span></span></div>
+
+    <!-- Miniatura animada do painel -->
+    <div class="vitrine" aria-hidden="true">
+      <div class="vitrine__cartao vidro">
+        <svg class="vitrine__anel" viewBox="0 0 104 104">
+          <circle cx="52" cy="52" r="46"/>
+          <circle cx="52" cy="52" r="46" pathLength="100"/>
+        </svg>
+        <div class="vitrine__barras"><span></span><span></span><span></span></div>
+      </div>
+      <p class="vitrine__nota vitrine__nota--entrou">Salário <strong>+ R$ 3.200</strong></p>
+      <p class="vitrine__nota vitrine__nota--saiu">Gasolina <strong>− R$ 60</strong></p>
+    </div>
+
+    <section class="porta__conteudo">
+      <h1>Organiza Finanças</h1>
+      <p class="suave">Saiba para onde vai o seu dinheiro.</p>
+
+      <form id="form-acesso" class="porta__form vidro" novalidate>
+        <div class="escolha" role="group" aria-label="O que você quer fazer">
+          <button id="modo-entrar" type="button" data-acao="modo-acesso" data-modo="entrar">Entrar</button>
+          <button id="modo-cadastrar" type="button" data-acao="modo-acesso" data-modo="cadastrar">Criar conta</button>
+        </div>
+
+        <!-- Abre e fecha conforme a escolha -->
+        <div>
+          <div class="so-no-cadastro">
+            <div>
+              <label>
+                Seu nome
+                <input id="acesso-nome" type="text" autocomplete="name" maxlength="40">
+              </label>
+            </div>
+          </div>
+          <label>
+            E-mail
+            <input id="acesso-email" type="email" autocomplete="email" autocapitalize="none" maxlength="120">
+          </label>
+        </div>
+        <div class="campo-senha">
+          <label for="acesso-senha">Senha</label>
+          <input id="acesso-senha" type="password" autocomplete="current-password" maxlength="200">
+          <button id="ver-senha" type="button" data-acao="ver-senha" aria-pressed="false">Mostrar</button>
+        </div>
+
+        <p id="acesso-erro" class="alerta" role="alert"></p>
+        <button id="acesso-enviar" class="botao-verde" type="submit"></button>
+      </form>
+    </section>
   </main>
 
 
@@ -52,10 +109,13 @@
         </ul>
       </nav>
 
-      <div class="seletor-mes" role="group" aria-label="Mês exibido">
-        <button type="button" data-acao="mudar-mes" data-passo="-1" aria-label="Mês anterior">‹</button>
-        <output id="mes-atual"></output>
-        <button type="button" data-acao="mudar-mes" data-passo="1" aria-label="Próximo mês">›</button>
+      <div class="topo__direita">
+        <div class="seletor-mes" role="group" aria-label="Mês exibido">
+          <button type="button" data-acao="mudar-mes" data-passo="-1" aria-label="Mês anterior">‹</button>
+          <output id="mes-atual"></output>
+          <button type="button" data-acao="mudar-mes" data-passo="1" aria-label="Próximo mês">›</button>
+        </div>
+        <button id="botao-usuario" class="usuario" type="button" data-acao="abrir-usuario" aria-label="Minha conta"></button>
       </div>
     </header>
 
@@ -338,6 +398,17 @@
         <button class="botao-verde" type="submit">Salvar</button>
       </div>
     </form>
+  </dialog>
+
+
+  <!-- ================= JANELA: MINHA CONTA ================= -->
+  <dialog id="janela-usuario" aria-labelledby="usuario-nome">
+    <h2 id="usuario-nome"></h2>
+    <p id="usuario-email" class="suave"></p>
+    <div class="janela__botoes">
+      <button type="button" data-acao="sair">Sair da conta</button>
+      <button class="botao-verde" type="button" data-acao="fechar-janela">Voltar</button>
+    </div>
   </dialog>
 
 

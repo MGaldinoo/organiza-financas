@@ -1,6 +1,6 @@
 # Organiza Finanças
 
-Controle de gastos, contas, reserva de emergência e transição de CLT para PJ, sem cadastro.
+Controle de gastos, contas, reserva de emergência e transição de CLT para PJ, com uma conta para cada pessoa.
 
 **No ar:** https://br-summer-term-bl6484ax-financas.compute.c-17.us-east-1.aws.neon.tech
 
@@ -11,7 +11,7 @@ Controle de gastos, contas, reserva de emergência e transição de CLT para PJ,
 - Controla as contas fixas, com calendário de vencimentos.
 - Acompanha a reserva de emergência e a meta.
 - Calcula quanto dá para se pagar por mês como PJ, com férias e 13º.
-- Abre direto, sem login. Cada aparelho tem os próprios lançamentos e ninguém vê os de outra pessoa.
+- Tem cadastro e login por e-mail. Cada pessoa vê só os próprios lançamentos, em qualquer aparelho.
 - No Android, recebe o texto de comprovantes pelo botão Compartilhar.
 
 ## Pastas
@@ -19,7 +19,7 @@ Controle de gastos, contas, reserva de emergência e transição de CLT para PJ,
 | Pasta | O que tem |
 | --- | --- |
 | `site/` | HTML, CSS e JavaScript da página |
-| `servidor/` | Gravação dos dados e tabelas do banco |
+| `servidor/` | Contas de acesso, gravação dos dados e tabelas do banco |
 | `android/` | Aplicativo Android e o script que gera o APK |
 | `testes/` | Roda tudo no computador, com um banco de mentira |
 
@@ -37,9 +37,11 @@ Abra http://localhost:8080
 Cada envio para a `main` publica sozinho no Neon. Só precisa do segredo `NEON_API_KEY` em
 *Settings > Secrets and variables > Actions*.
 
-## Como os dados ficam separados
+## Segurança
 
-- Na primeira visita, o aparelho recebe um código secreto de 64 letras, em um cookie que a página não lê.
-- Cada lançamento é gravado com esse código embaralhado, e toda consulta filtra por ele.
-- Se a pessoa limpar os dados do navegador ou desinstalar o aplicativo, o código se perde e o painel recomeça do zero.
+- Cada conta tem um código de dono. Tudo é gravado com ele e toda consulta filtra por ele.
+- As senhas são embaralhadas com scrypt. Ninguém consegue ler a original.
+- Oito senhas erradas travam a entrada daquele e-mail por 15 minutos.
+- O login fica em cookie que o JavaScript não alcança.
+- Ainda não existe recuperação de senha por e-mail.
 - A chave que assina o APK não fica neste repositório. Sem ela não dá para atualizar o aplicativo.

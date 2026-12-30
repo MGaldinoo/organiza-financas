@@ -63,7 +63,7 @@ public class Principal extends Activity {
         else super.onBackPressed();
     }
 
-    /** Garante que o código deste aparelho fique gravado ao sair do aplicativo. */
+    /** Garante que o login fique gravado ao sair do aplicativo. */
     @Override
     protected void onPause() {
         super.onPause();

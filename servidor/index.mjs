@@ -5,7 +5,7 @@
 // ============================================================
 
 import { readFile } from 'node:fs/promises';
-import { exigirAparelho, receberAparelho, Recusa } from './acesso.mjs';
+import { cadastrar, entrar, quemEsta, Recusa, sair } from './acesso.mjs';
 import { executar, lerTudo } from './financas.mjs';
 
 const TAMANHO_MAXIMO = 20_000; // letras por pedido
@@ -72,14 +72,23 @@ async function lerCorpo(pedido) {
 }
 
 const ROTAS = {
+  'POST /api/cadastrar': async (pedido) => responder({ ok: true }, 200, await cadastrar(await lerCorpo(pedido), pedido)),
+
+  'POST /api/entrar': async (pedido) => responder({ ok: true }, 200, await entrar(await lerCorpo(pedido))),
+
+  'POST /api/sair': async (pedido) => {
+    await lerCorpo(pedido); // recusa pedidos vindos de outros sites
+    return responder({ ok: true }, 200, await sair(pedido));
+  },
+
   'GET /api/dados': async (pedido) => {
-    const { aparelho, cookie } = receberAparelho(pedido);
-    return responder(await lerTudo(aparelho), 200, cookie);
+    const { nome, email, dono } = await quemEsta(pedido);
+    return responder({ usuario: { nome, email }, ...(await lerTudo(dono)) });
   },
 
   'POST /api/operacao': async (pedido) => {
-    const aparelho = exigirAparelho(pedido);
-    await executar(await lerCorpo(pedido), aparelho);
+    const { dono } = await quemEsta(pedido);
+    await executar(await lerCorpo(pedido), dono);
     return responder({ ok: true });
   },
 

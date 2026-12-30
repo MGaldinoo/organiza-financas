@@ -92,6 +92,7 @@ const estaVencida = (conta) => vencimento(conta, estado.mes) < hoje();
 // --- Topo e menu ---
 
 function desenharTopo() {
+  elemento('botao-usuario').textContent = estado.dados.usuario.nome[0].toUpperCase();
   elemento('mes-atual').textContent = `${mesCurto(estado.mes)} ${estado.mes.slice(0, 4)}`;
 
   for (const tela of TELAS) {
