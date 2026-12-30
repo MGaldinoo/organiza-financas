@@ -9,6 +9,7 @@ Controle de gastos, contas, reserva de emergência e transição de CLT para PJ,
 - Anota um gasto por frase: `gasolina 60 pix` vira valor, categoria e forma de pagamento.
 - Mostra para onde foi o dinheiro, mês a mês.
 - Controla as contas fixas, com calendário de vencimentos.
+- Acompanha compras parceladas, com contagem das parcelas que faltam: 10 de 10, 9 de 10...
 - Acompanha a reserva de emergência e a meta.
 - Calcula quanto dá para se pagar por mês como PJ, com férias e 13º.
 - Tem cadastro e login por e-mail. Cada pessoa vê só os próprios lançamentos, em qualquer aparelho.
