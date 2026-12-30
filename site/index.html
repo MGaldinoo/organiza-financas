@@ -39,8 +39,15 @@
     <!-- Luzes que passeiam devagar no fundo -->
     <div class="luzes" aria-hidden="true"><span></span><span></span></div>
 
-    <!-- A logo, com duas notinhas flutuando em volta -->
+    <!-- A logo na frente da miniatura animada do painel -->
     <div class="vitrine" aria-hidden="true">
+      <div class="vitrine__cartao vidro">
+        <svg class="vitrine__anel" viewBox="0 0 104 104">
+          <circle cx="52" cy="52" r="46"/>
+          <circle cx="52" cy="52" r="46" pathLength="100"/>
+        </svg>
+        <div class="vitrine__barras"><span></span><span></span><span></span></div>
+      </div>
       <img class="vitrine__logo" src="/logo.webp" alt="" width="512" height="512">
       <p class="vitrine__nota vitrine__nota--entrou">Salário <strong>+ R$ 3.200</strong></p>
       <p class="vitrine__nota vitrine__nota--saiu">Gasolina <strong>− R$ 60</strong></p>
