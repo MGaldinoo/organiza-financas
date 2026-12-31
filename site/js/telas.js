@@ -112,6 +112,11 @@ const montarFerramentas = (id, nome) => `
     ${montarFerramenta('apagar-conta', id, `Excluir ${nome}`, LIXEIRA)}
   </span>`;
 
+const primeiroNome = (nome) => {
+  const primeiro = nome.trim().split(/\s+/)[0];
+  return primeiro[0].toUpperCase() + primeiro.slice(1);
+};
+
 function montarCompra(compra) {
   const { abertas, faltam, proxima, valorQueFalta } = situacao(compra);
   const id = limparTexto(compra.id);
@@ -179,7 +184,14 @@ const estaVencida = (conta) => vencimento(conta, estado.mes) < hoje();
 // --- Topo e menu ---
 
 function desenharTopo() {
-  elemento('botao-usuario').textContent = estado.dados.usuario.nome[0].toUpperCase();
+  const { nome, par } = estado.dados.usuario;
+  elemento('botao-usuario').textContent = nome[0].toUpperCase();
+
+  // Quem vê os lançamentos precisa estar sempre claro
+  elemento('rodape-privacidade').textContent = par
+    ? `Conta de casal com ${primeiroNome(par)}: o que um lança, o outro vê. Mais ninguém.`
+    : 'Organiza Finanças. Seus lançamentos são só seus: ninguém mais consegue ver.';
+  elemento('usuario-par').textContent = par ? `Conta de casal com ${primeiroNome(par)}` : '';
   elemento('mes-atual').textContent = `${mesCurto(estado.mes)} ${estado.mes.slice(0, 4)}`;
 
   for (const tela of TELAS) {

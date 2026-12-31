@@ -951,6 +951,16 @@ async function sincronizar() {
 document.addEventListener('visibilitychange', sincronizar);
 addEventListener('focus', sincronizar); // no computador, trocar de janela
 
+// Na conta de casal, com a tela aberta, busca o que o par lançou a cada minuto.
+// Para depois de 10 minutos sem uso, para não ocupar o servidor à toa.
+let ultimoUso = Date.now();
+for (const evento of ['pointerdown', 'keydown', 'focus']) {
+  addEventListener(evento, () => { ultimoUso = Date.now(); });
+}
+setInterval(() => {
+  if (estado.dados?.usuario.par && Date.now() - ultimoUso < 600_000) sincronizar();
+}, 60_000);
+
 preencherListas();
 addEventListener('hashchange', abrirTelaDoEndereco);
 

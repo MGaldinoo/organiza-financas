@@ -10,6 +10,7 @@ Controle de gastos, contas, reserva de emergência e transição de CLT para PJ,
 - Mostra para onde foi o dinheiro, mês a mês.
 - Controla contas de todo mês e de uma vez só, com calendário de vencimentos.
 - Deixa criar as próprias categorias.
+- Tem conta de casal: duas pessoas, cada uma com seu login, veem e alteram os mesmos lançamentos.
 - Acompanha compras parceladas, com contagem das parcelas que faltam: 10 de 10, 9 de 10...
 - Acompanha a reserva de emergência e a meta.
 - Calcula quanto dá para se pagar por mês como PJ, com férias e 13º.

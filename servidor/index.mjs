@@ -89,13 +89,13 @@ const ROTAS = {
   },
 
   'GET /api/dados': async (pedido) => {
-    const { nome, email, dono } = await quemEsta(pedido);
-    return responder({ versao: VERSAO, usuario: { nome, email }, ...(await lerTudo(dono)) });
+    const { nome, email, par, donos } = await quemEsta(pedido);
+    return responder({ versao: VERSAO, usuario: { nome, email, par }, ...(await lerTudo(donos)) });
   },
 
   'POST /api/operacao': async (pedido) => {
-    const { dono } = await quemEsta(pedido);
-    await executar(await lerCorpo(pedido), dono);
+    const pessoa = await quemEsta(pedido);
+    await executar(await lerCorpo(pedido), pessoa);
     return responder({ ok: true });
   },
 

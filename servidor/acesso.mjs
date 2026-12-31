@@ -132,13 +132,17 @@ export async function sair(pedido) {
   return montarCookie('', 0);
 }
 
+// Devolve também de quem são os dados que esta pessoa vê: só os dela, ou os do casal
 export async function quemEsta(pedido) {
   const codigo = lerCookie(pedido, 'sessao');
   const [usuario] = codigo
     ? await consultar(
-      `SELECT u.nome, u.email, u.dono FROM sessoes s JOIN usuarios u ON u.id = s.usuario_id
+      `SELECT u.nome, u.email, u.dono,
+         (SELECT string_agg(p.dono, ',' ORDER BY p.id) FROM usuarios p WHERE p.id = u.id OR p.casal = u.casal) AS donos,
+         (SELECT string_agg(p.nome, ' e ' ORDER BY p.id) FROM usuarios p WHERE p.id <> u.id AND p.casal = u.casal) AS par
+       FROM sessoes s JOIN usuarios u ON u.id = s.usuario_id
        WHERE s.codigo = $1 AND s.expira_em > now()`, [resumir(codigo)])
     : [];
   if (!usuario) throw new Recusa('Entre na sua conta.', 401);
-  return usuario;
+  return { ...usuario, donos: usuario.donos.split(',') };
 }

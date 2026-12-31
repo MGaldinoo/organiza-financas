@@ -70,3 +70,7 @@ ALTER TABLE contas ADD COLUMN IF NOT EXISTS inicio text;         -- mês da 1ª 
 ALTER TABLE contas ADD COLUMN IF NOT EXISTS ja_pagas integer;    -- pagas antes do cadastro
 ALTER TABLE contas ADD COLUMN IF NOT EXISTS pagamento text;
 ALTER TABLE lancamentos ADD COLUMN IF NOT EXISTS parcela integer; -- qual parcela este gasto pagou
+
+-- Conta de casal: quem tem o mesmo código aqui vê e altera os lançamentos um do outro.
+-- Vazio, a conta é só da pessoa. Cada um continua dono do que lançou, então dá para separar depois.
+ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS casal text;
